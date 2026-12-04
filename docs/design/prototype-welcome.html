@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ear Lab · design prototype · welcome + plan</title>
+<!--
+  Ear Lab design prototype (docs/design/prototype-welcome.html).
+  Self-contained: inline CSS, SVG and JS, no network requests.
+  The two local references below exist only on the owner's machine and only for this prototype:
+    - Sora (SIL OFL 1.1) from D:\VONI\fontes. In the app it would ship as app/fonts/sora-*.woff2.
+    - VONI logo (trademark, all rights reserved) from the VONI brand folder (not in this repo; the prototype links to it locally).
+      In the app it would live in a separate folder marked "not MIT, all rights reserved".
+  Fonts load only over http (Chrome blocks @font-face from file://): serve D:\VONI with
+  `py -m http.server 8811 --bind 127.0.0.1 --directory D:\VONI` and open
+  http://127.0.0.1:8811/VONI_estudio/_ferramentas/ear_lab/docs/design/prototype-welcome.html
+  URL options: ?view=plan  ?theme=light
+-->
+<style>
+@font-face{font-family:"Sora";src:url("../../../../../fontes/Sora-VariableFont_wght.ttf") format("truetype");font-weight:100 800;font-display:swap}
+
+/* ---------- tokens: VONI palette only (preto, azul-noite, creme, laranja, cinza, branco and mixes of them),
+   plus the two state colours (good/bad) as the one documented exception ---------- */
+:root{
+  --bg:#0A0A0B;          /* preto: the room */
+  --panel:#0D1726;       /* azul-noite: the console housing */
+  --panel-2:#1C2634;     /* azul-noite + 12% cinza: raised controls */
+  --recess:#0A0A0B;      /* displays sunk into the housing */
+  --line:#29323F;        /* decorative rules, 1.4:1 */
+  --edge:#666C77;        /* control outlines, 3.3:1 on --panel */
+  --ink:#FFF5D7;         /* creme 50% + branco: body text, 16.5:1 */
+  --ink-2:#8C9099;       /* cinza: secondary text, 5.6:1 on --panel */
+  --cream:#FFEBAF;       /* creme: wordmark, readouts, lit meters */
+  --accent:#D96E01;      /* laranja: the one lit action, now-playing */
+  --accent-ink:#0A0A0B;  /* text on orange, 5.8:1 */
+  --accent-text:#D96E01; /* orange as text: only on --bg / --panel (5.3:1+) */
+  --accent-soft:#3A2A1E; /* azul-noite + 22% laranja */
+  --meter:#FFEBAF; --meter-off:#1C2634;
+  --good:#4CC38A; --good-bg:#15302A; --bad:#F2766C; --bad-bg:#3A1F20;
+  --focus:#FFEBAF;
+  --glow:0 0 22px -4px rgba(217,110,1,.55);
+  --f:"Sora",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --r:14px; --r-sm:10px;
+  color-scheme:dark;
+}
+:root[data-theme="light"]{
+  --bg:#FFF9E7;          /* creme 30% + branco: daylight soundcheck */
+  --panel:#FFFFFF;
+  --panel-2:#FFF5D7;
+  --recess:#0D1726;      /* displays stay night-blue in daylight */
+  --line:#E7DFC6;
+  --edge:#8A8C90;        /* 3.3:1 on white */
+  --ink:#0A0A0B;
+  --ink-2:#585A60;       /* cinza 60% + preto: 6.5:1 */
+  --cream:#FFEBAF;       /* only used inside --recess displays in light */
+  --accent:#D96E01; --accent-ink:#0A0A0B;
+  --accent-text:#9B5004; /* laranja 70% + preto: 5.6:1 on paper */
+  --accent-soft:#FBE3C7;
+  --meter:#0D1726; --meter-off:#E7E8E9;
+  --good:#1D7F53; --good-bg:#E1F3EA; --bad:#BF3B33; --bad-bg:#FAE6E4;
+  --focus:#0A0A0B;
+  --glow:0 0 0 0 transparent;
+  color-scheme:light;
+}
+
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);font-size:16px;line-height:1.55;
+  font-feature-settings:"tnum" 1;-webkit-font-smoothing:antialiased;
+  padding:0 max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left))}
+h1,h2,h3{margin:0;font-weight:600;letter-spacing:-.02em;text-wrap:balance}
+p{margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+a{color:var(--accent-text)}
+:focus-visible{outline:2px solid var(--focus);outline-offset:3px;border-radius:6px}
+.wrap{max-width:1180px;margin:0 auto}
+.label{font-size:12px;line-height:1.2;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2)}
+.num{font-feature-settings:"tnum" 1;font-weight:600}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ---------- top bar ---------- */
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;height:64px}
+.mark{display:flex;align-items:center;gap:10px;font-weight:600;font-size:19px;letter-spacing:-.01em;color:var(--ink);text-decoration:none}
+.mark .led{width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:var(--glow)}
+.mark b{font-weight:600;color:var(--accent-text)}
+.topr{display:flex;align-items:center;gap:8px}
+.iconbtn{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:none;display:grid;place-items:center;color:var(--ink-2)}
+.iconbtn:hover{color:var(--ink);border-color:var(--edge)}
+.iconbtn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6}
+
+/* ---------- buttons / pads ---------- */
+.pad{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:44px;padding:0 20px;border-radius:var(--r-sm);
+  border:0;background:var(--accent);color:var(--accent-ink);font-weight:600;font-size:16px;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),var(--glow);transition:transform .12s, filter .12s}
+.pad:hover{filter:brightness(1.08)}
+.pad:active{transform:translateY(1px)}
+.pad svg{width:14px;height:14px;fill:currentColor}
+.pad.xl{min-height:56px;font-size:17px;padding:0 26px}
+.pad.ghost{background:none;color:var(--ink);border:1px solid var(--edge);box-shadow:none}
+.pad.ghost:hover{border-color:var(--ink)}
+.linkbtn{background:none;border:0;padding:10px 0;color:var(--ink-2);text-decoration:underline;text-underline-offset:4px;min-height:44px}
+.linkbtn:hover{color:var(--ink)}
+
+/* ---------- welcome: hero ---------- */
+.hero{display:grid;gap:36px;padding:20px 0 40px}
+.hero h1{font-size:clamp(36px,9.6vw,64px);line-height:1.02;font-weight:700;letter-spacing:-.035em;margin-top:14px}
+.hero h1 em{font-style:normal;color:var(--accent-text)}
+.lede{font-size:17px;color:var(--ink);margin-top:18px;max-width:34em}
+.lede + .lede{margin-top:10px;color:var(--ink-2);font-size:16px}
+.cta{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin-top:28px}
+.cta .pad{width:100%}
+.cta .meta{font-size:14px;color:var(--ink-2)}
+@media (min-width:600px){.cta .pad{width:auto}}
+
+/* ---------- jog wheel / Camelot ---------- */
+.deck{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:18px 18px 16px}
+.deckhead{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:6px}
+.jog{position:relative;width:100%;max-width:440px;margin:0 auto;aspect-ratio:1}
+.jog svg{display:block;width:100%;height:100%;overflow:visible}
+.seg{stroke:var(--panel);stroke-width:2.5}
+.seg.A{fill:var(--panel-2)}
+.seg.B{fill:color-mix(in srgb,var(--panel-2) 70%,var(--bg))}
+:root[data-theme="light"] .seg.A{fill:#F3EEDD}
+:root[data-theme="light"] .seg.B{fill:#FBF7EA}
+:root[data-theme] .seg.seg.from{fill:var(--accent-soft);stroke:var(--accent);stroke-width:2}
+:root[data-theme] .seg.seg.to{fill:var(--accent)}
+.code{font-family:var(--f);font-size:15px;font-weight:600;fill:var(--ink);text-anchor:middle;dominant-baseline:central}
+.code.B{fill:var(--ink-2)}
+.code.to{fill:var(--accent-ink)}
+.keyn{font-size:11px;font-weight:500;fill:var(--ink-2);text-anchor:middle;dominant-baseline:central}
+.keyn.to{fill:var(--accent-ink)}
+.strobe circle{fill:var(--edge)}
+.strobe .mk{fill:var(--accent)}
+.strobe{transform-origin:0 0;transform-box:view-box}
+.jog.spin .strobe{animation:spin 1.8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.arc{fill:none;stroke:var(--accent);stroke-width:2.5;stroke-linecap:round}
+.platter{fill:var(--recess);stroke:var(--line);stroke-width:1.5}
+:root[data-theme="light"] .platter{stroke:none}
+.hub{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+.hubbtn{pointer-events:auto;width:31%;aspect-ratio:1;border-radius:50%;border:0;background:var(--recess);color:#FFEBAF;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;line-height:1.15}
+.hubbtn svg{width:16px;height:16px;fill:var(--accent);margin-bottom:2px}
+.hubbtn b{font-size:clamp(14px,4.4vw,19px);font-weight:600;letter-spacing:-.01em}
+.hubbtn small{font-size:11px;color:#8C9099;letter-spacing:.08em;text-transform:uppercase}
+.hubbtn:hover svg{filter:brightness(1.2)}
+.hubbtn:focus-visible{outline-color:var(--accent);outline-offset:4px;border-radius:50%}
+.deckcap{font-size:14px;color:var(--ink-2);margin-top:10px;min-height:44px}
+.deckcap b{color:var(--ink);font-weight:600}
+
+/* ---------- section heads ---------- */
+.sect{padding:36px 0;border-top:1px solid var(--line)}
+.sect h2{font-size:clamp(24px,6.4vw,32px);line-height:1.12;margin-top:10px}
+.sect .sub{color:var(--ink-2);margin-top:8px;max-width:40em}
+
+/* ---------- channel strips ---------- */
+.mixer{list-style:none;margin:22px 0 0;padding:6px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);
+  display:flex;flex-direction:column;gap:6px}
+.strip{display:grid;grid-template-columns:44px minmax(0,1fr) 64px;gap:12px;align-items:center;padding:12px 12px 12px 10px;
+  background:var(--panel-2);border-radius:var(--r-sm);border:1px solid transparent;text-align:left;width:100%;color:var(--ink)}
+.ch{display:flex;flex-direction:column;align-items:center;gap:6px}
+.ch .no{font-size:12px;font-weight:600;letter-spacing:.06em;color:var(--ink-2)}
+.ch .st{width:8px;height:8px;border-radius:50%;background:var(--meter-off);border:1px solid var(--edge)}
+.strip .nm{font-weight:600;font-size:16px;line-height:1.3}
+.strip .ds{font-size:13.5px;line-height:1.4;color:var(--ink-2);margin-top:2px}
+.studiotag{display:inline-block;margin-left:6px;font-size:10.5px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--accent-text);border:1px solid currentColor;border-radius:4px;padding:0 5px;vertical-align:2px}
+.fader{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.fader .rd{font-size:15px;font-weight:600;color:var(--ink)}
+.fader .rd small{font-size:11px;font-weight:500;color:var(--ink-2);margin-left:2px}
+.track{position:relative;width:100%;height:6px;border-radius:3px;background:var(--recess)}
+:root[data-theme="light"] .track{background:var(--meter-off)}
+.track i{position:absolute;inset:0 auto 0 0;border-radius:3px;background:var(--meter)}
+.track i::after{content:"";position:absolute;right:-5px;top:-5px;width:10px;height:16px;border-radius:2px;background:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.5)}
+.mixsum{display:flex;justify-content:space-between;align-items:baseline;padding:12px 12px 6px;font-size:14px;color:var(--ink-2)}
+.mixsum b{font-size:20px;color:var(--ink)}
+
+/* LED level meter (plan view) */
+.leds{display:inline-flex;gap:3px}
+.leds i{width:9px;height:9px;border-radius:2px;background:var(--meter-off);border:1px solid var(--line)}
+.leds i.on{background:var(--meter);border-color:var(--meter)}
+
+/* plan-view strip states */
+button.strip{cursor:pointer}
+button.strip:hover{border-color:var(--edge)}
+.strip.done .ch .st{background:var(--good);border-color:var(--good)}
+.strip.next{border-color:var(--accent)}
+.strip.next .ch .st{background:var(--accent);border-color:var(--accent);box-shadow:var(--glow)}
+.strip .score{font-size:15px;font-weight:600}
+.strip.done .score{color:var(--good)}
+.strip.next .score{color:var(--accent-text)}
+
+@media (min-width:960px){
+  .mixer{flex-direction:row;flex-wrap:wrap;gap:6px;padding:8px}
+  .mixsum{flex-basis:100%}
+  .strip{flex:1 1 0;min-width:0;grid-template-columns:1fr;grid-template-rows:auto 1fr auto;align-items:stretch;gap:14px;padding:14px 14px 16px;min-height:260px}
+  .ch{flex-direction:row;justify-content:space-between}
+  .strip .ds{min-height:3.6em}
+  .fader{flex-direction:column-reverse;align-items:stretch;gap:10px}
+  .fader .rd{text-align:left;font-size:22px}
+  .track{height:96px;width:6px;align-self:center}
+  .track i{inset:auto 0 0 0;height:var(--v);width:auto!important}
+  .track i::after{left:-9px;right:auto;top:-5px;width:24px;height:10px}
+  .strip .lvrow{justify-content:flex-start}
+}
+
+/* ---------- how a block teaches ---------- */
+.loop{list-style:none;margin:22px 0 0;padding:0;display:grid;gap:10px;counter-reset:s}
+.loop li{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px 18px 18px 64px;position:relative}
+.loop li::before{counter-increment:s;content:counter(s,decimal-leading-zero);position:absolute;left:18px;top:18px;font-size:13px;font-weight:600;
+  width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--recess);color:#FFEBAF}
+.loop h3{font-size:18px;line-height:1.3}
+.loop p{color:var(--ink-2);font-size:14.5px;margin-top:6px}
+@media (min-width:960px){.loop{grid-template-columns:repeat(3,1fr)}}
+
+.facts{list-style:none;margin:22px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.facts li{font-size:13.5px;border:1px solid var(--line);border-radius:999px;padding:6px 12px;color:var(--ink-2)}
+.facts b{color:var(--ink);font-weight:600}
+
+.endcta{padding:40px 0 24px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+.endcta h2{font-size:clamp(24px,6.4vw,32px)}
+.endcta .pad{width:100%}
+@media (min-width:600px){.endcta .pad{width:auto}}
+
+footer.sig{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;padding:28px 0 120px;border-top:1px solid var(--line);margin-top:24px}
+footer.sig .by{display:flex;align-items:center;gap:14px;font-size:13.5px;color:var(--ink-2)}
+footer.sig img{height:22px;width:auto;display:block}
+footer.sig .logo-dark{display:block}
+footer.sig .logo-light{display:none}
+:root[data-theme="light"] footer.sig .logo-dark{display:none}
+:root[data-theme="light"] footer.sig .logo-light{display:block}
+footer.sig .lic{font-size:12.5px;color:var(--ink-2);max-width:38em}
+
+/* sticky start bar (phone) */
+.dock{position:fixed;left:0;right:0;bottom:0;padding:12px max(16px,env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
+  background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);
+  transform:translateY(110%);transition:transform .2s ease-out;z-index:5}
+.dock.show{transform:none}
+.dock .pad{width:100%}
+@media (min-width:960px){.dock{display:none}}
+
+@media (min-width:960px){
+  .top{height:80px}
+  .hero{grid-template-columns:minmax(0,1fr) 460px;align-items:center;gap:56px;padding:40px 0 64px}
+  .sect{padding:56px 0}
+  footer.sig{padding-bottom:40px}
+}
+
+/* ---------- plan view ---------- */
+.planhdr{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px;padding:8px 0 20px}
+.planhdr h1{font-size:clamp(28px,7.4vw,40px);line-height:1.05;margin-top:6px}
+.readouts{display:flex;gap:8px}
+.lcd{background:var(--recess);border-radius:var(--r-sm);padding:8px 14px 9px;min-width:100px;color:#FFEBAF}
+:root[data-theme="dark"] .lcd{border:1px solid var(--line)}
+.lcd b{display:block;font-size:26px;line-height:1.1;font-weight:600}
+.lcd small{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#8C9099}
+.pgrid{display:grid;gap:16px;align-items:start;padding-bottom:40px}
+@media (min-width:960px){.pgrid{grid-template-columns:minmax(0,1fr) 340px}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px}
+.panel h2{font-size:22px;margin-top:6px}
+.panel h3{font-size:17px;margin-bottom:12px}
+.panel .mixer{background:none;border:0;padding:0;margin-top:16px}
+.panel .strip{background:var(--panel-2)}
+.sessbar{display:flex;gap:2px;margin-top:14px}
+.sessbar i{flex:1;height:8px;background:var(--meter-off);border-radius:1px}
+.sessbar i.on{background:var(--meter)}
+.planfoot{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;margin-top:16px}
+.planfoot .pad{width:100%;padding:0 16px;font-size:16px}
+@media (min-width:600px){.planfoot .pad{width:auto}}
+.segc{display:inline-flex;border:1px solid var(--edge);border-radius:var(--r-sm);overflow:hidden}
+.segc button{border:0;background:none;min-height:40px;padding:0 14px;font-size:14px;color:var(--ink-2)}
+.segc button[aria-pressed="true"]{background:var(--panel-2);color:var(--ink);font-weight:600;box-shadow:inset 0 -2px 0 var(--accent)}
+.note{font-size:14px;color:var(--ink-2)}
+.rack{display:flex;flex-direction:column;gap:16px;min-width:0}
+.streak{display:flex;gap:8px;margin-bottom:14px}
+.heat{display:grid;grid-template-rows:repeat(7,14px);grid-auto-flow:column;grid-auto-columns:14px;gap:4px}
+.heat i{border-radius:3px;background:var(--meter-off)}
+.heat i.l1{background:color-mix(in srgb,var(--meter) 35%,var(--meter-off))}
+.heat i.l2{background:color-mix(in srgb,var(--meter) 65%,var(--meter-off))}
+.heat i.l3{background:var(--meter)}
+.heat i.today{outline:2px solid var(--accent);outline-offset:1px}
+.heat i.pad0{background:none}
+.lvl{display:grid;grid-template-columns:minmax(0,1fr) auto 40px;gap:8px 12px;align-items:center;font-size:14px;margin-top:12px}
+.lvl .acc{text-align:right;color:var(--ink-2);font-weight:600}
+.sep{height:1px;background:var(--line);margin:16px 0}
+.fmap{display:grid;grid-template-columns:62px 1fr;gap:0 10px;font-size:13.5px}
+.fmap dt{font-weight:600;color:var(--accent-text);padding:7px 0;border-bottom:1px solid var(--line)}
+.fmap dd{margin:0;color:var(--ink-2);padding:7px 0;border-bottom:1px solid var(--line)}
+.fmap dd b{color:var(--ink);font-weight:600}
+
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){
+  *{transition:none!important;animation:none!important}
+}
+</style>
+</head>
+<body>
+
+<!-- =================================================================== WELCOME -->
+<div id="welcome" class="wrap">
+  <header class="top">
+    <a class="mark" href="#" aria-label="Ear Lab home"><span class="led" aria-hidden="true"></span><span>ear <b>lab</b></span></a>
+    <div class="topr">
+      <button class="iconbtn" data-theme-toggle aria-label="Switch to light theme"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="4"/><path d="M10 1.5v2.5M10 16v2.5M1.5 10H4M16 10h2.5M4 4l1.7 1.7M14.3 14.3 16 16M4 16l1.7-1.7M14.3 5.7 16 4"/></svg></button>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" aria-labelledby="h-welcome">
+      <div>
+        <div class="label">Daily ear training · DJs and producers</div>
+        <h1 id="h-welcome">Ear training for the booth <em>and the studio.</em></h1>
+        <p class="lede">Twenty-five minutes a day. Hear whether two tracks will clash before you blend them, name the band that was boosted, and tell a minor 7th from a dominant 7th by ear.</p>
+        <p class="lede">New questions every morning. Five levels per skill that follow your accuracy, with a short lesson before each new level.</p>
+        <div class="cta" id="heroCta">
+          <button class="pad xl" data-start><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1l9 5-9 5z"/></svg>Start today's session</button>
+          <span class="meta">25 min · six blocks · headphones recommended</span>
+          <button class="linkbtn" data-goplan>See today's plan first</button>
+        </div>
+      </div>
+
+      <figure class="deck" style="margin:0" aria-labelledby="deckcap">
+        <div class="deckhead"><span class="label">Harmonic mixing</span><span class="label">Camelot wheel</span></div>
+        <div class="jog" id="jog">
+          <svg viewBox="-170 -170 340 340" id="wheel" aria-hidden="true"></svg>
+          <div class="hub"><button class="hubbtn" id="demo" aria-describedby="deckcap"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1l9 5-9 5z"/></svg><b>8A → 9A</b><small>hear it</small></button></div>
+        </div>
+        <figcaption class="deckcap" id="deckcap" aria-live="polite"><b>A minor into E minor, one step around the wheel.</b> The two keys share six of their seven notes, so the blend sits. Block 05 trains these moves every day.</figcaption>
+      </figure>
+    </section>
+
+    <section class="sect" aria-labelledby="h-session">
+      <div class="label">How a session works</div>
+      <h2 id="h-session">Six blocks, one pass, 25 minutes.</h2>
+      <p class="sub">Each block is a channel on today's mixer. Run them in order or jump to any one.</p>
+      <ol class="mixer" id="welcomeMixer"></ol>
+    </section>
+
+    <section class="sect" aria-labelledby="h-loop">
+      <div class="label">Inside every block</div>
+      <h2 id="h-loop">Listen, answer, level up.</h2>
+      <ol class="loop">
+        <li><h3>A lesson before each new level</h3><p>What changed at this level, how to listen for it, and every answer as a sound you can play.</p></li>
+        <li><h3>Feedback that explains</h3><p>A wrong answer shows both options side by side, what differs between them, and buttons to hear each one.</p></li>
+        <li><h3>Levels that follow you</h3><p>Score 85% (75% on levels 1 and 2) and the skill moves up. Miss the mark and the block ends with a review of your mix-ups.</p></li>
+      </ol>
+      <ul class="facts">
+        <li><b>New set</b> every morning</li>
+        <li><b>All sound</b> made in the browser</li>
+        <li><b>No sign-up</b>, progress stays on this device</li>
+        <li><b>Works offline</b> once installed</li>
+      </ul>
+    </section>
+
+    <section class="endcta" aria-labelledby="h-end">
+      <h2 id="h-end">Put your headphones on.</h2>
+      <p class="note">The first block opens with a one-minute lesson. Nothing to set up.</p>
+      <button class="pad xl" data-start><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1l9 5-9 5z"/></svg>Start today's session</button>
+    </section>
+  </main>
+
+  <footer class="sig">
+    <div class="by">
+      <img class="logo-dark" src="../../../../../VONI_BRANDING/00_marca/logos/VONI_logo_creme.svg" alt="VONI">
+      <img class="logo-light" src="../../../../../VONI_BRANDING/00_marca/logos/VONI_logo_preto.svg" alt="VONI">
+      <span>Made by VONI, DJ and producer.</span>
+    </div>
+    <p class="lic">Ear Lab is open source under the MIT licence. The VONI name and logo are not covered by it.</p>
+  </footer>
+
+  <div class="dock" id="dock" aria-hidden="true"><button class="pad xl" data-start tabindex="-1"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1l9 5-9 5z"/></svg>Start today's session</button></div>
+</div>
+
+<!-- =================================================================== PLAN (home) -->
+<div id="plan" class="wrap" hidden>
+  <header class="top">
+    <a class="mark" href="#" data-gowelcome aria-label="Ear Lab: about"><span class="led" aria-hidden="true"></span><span>ear <b>lab</b></span></a>
+    <div class="topr">
+      <button class="linkbtn" data-gowelcome>About</button>
+      <button class="iconbtn" data-theme-toggle aria-label="Switch to light theme"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="4"/><path d="M10 1.5v2.5M10 16v2.5M1.5 10H4M16 10h2.5M4 4l1.7 1.7M14.3 14.3 16 16M4 16l1.7-1.7M14.3 5.7 16 4"/></svg></button>
+    </div>
+  </header>
+
+  <div class="planhdr">
+    <div><div class="label">Friday · 2026-12-04</div><h1>Today's session</h1></div>
+    <div class="readouts">
+      <div class="lcd"><b class="num">4</b><small>day streak</small></div>
+      <div class="lcd"><b class="num">8:12</b><small>of 25:00</small></div>
+    </div>
+  </div>
+
+  <div class="pgrid">
+    <main class="panel" aria-labelledby="h-plan">
+      <div class="label">25 min · studio drill for Friday: fine tuning</div>
+      <h2 id="h-plan">Two blocks down, four to go</h2>
+      <div class="sessbar" aria-hidden="true" id="sessbar"></div>
+      <ol class="mixer" id="planMixer"></ol>
+      <div class="planfoot">
+        <button class="pad xl"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1l9 5-9 5z"/></svg>Continue with Chord quality</button>
+        <div style="display:flex;align-items:center;gap:10px"><span class="note">EQ source</span>
+          <div class="segc" role="group" aria-label="Frequency source"><button aria-pressed="true">Auto</button><button aria-pressed="false">Keys</button><button aria-pressed="false">Groove</button></div></div>
+      </div>
+    </main>
+
+    <aside class="rack">
+      <section class="panel" aria-labelledby="h-prog">
+        <h3 id="h-prog">Progress</h3>
+        <div class="streak"><div class="lcd"><b class="num">4</b><small>day streak</small></div><div class="lcd"><b class="num">96</b><small>min, 7 days</small></div></div>
+        <div class="heat" id="heat" aria-label="Practice over the last 8 weeks"></div>
+        <div class="sep"></div>
+        <div class="label">Levels · 14-day accuracy</div>
+        <div class="lvl" id="lvl"></div>
+      </section>
+      <section class="panel" aria-labelledby="h-cw">
+        <h3 id="h-cw">Camelot wheel</h3>
+        <div class="jog" style="max-width:300px"><svg viewBox="-170 -170 340 340" id="wheel2" role="img" aria-label="Camelot wheel: inner ring minor keys 1A to 12A, outer ring major keys 1B to 12B"></svg></div>
+        <p class="note" style="margin-top:10px">Blends: same number, ±1, A↔B. Energy boosts: +2, +7.</p>
+      </section>
+      <section class="panel" aria-labelledby="h-fm">
+        <h3 id="h-fm">Frequency map</h3>
+        <dl class="fmap" id="fmap"></dl>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const PLAY='<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1l9 5-9 5z"/></svg>';
+
+/* ---------- theme ---------- */
+const qs=new URLSearchParams(location.search);
+function setTheme(t){ document.documentElement.dataset.theme=t;
+  $$("[data-theme-toggle]").forEach(b=>b.setAttribute("aria-label",t==="dark"?"Switch to light theme":"Switch to dark theme")); }
+setTheme(qs.get("theme")==="light"?"light":"dark");
+$$("[data-theme-toggle]").forEach(b=>b.onclick=()=>setTheme(document.documentElement.dataset.theme==="dark"?"light":"dark"));
+
+/* ---------- session data (mirrors todaysPlan() in ear_lab.html) ---------- */
+const BLOCKS=[
+  {n:"Scale degrees",   d:"A note's job in the key, after a I–IV–V–I cadence", min:4, q:12, L:2, s:"11/12", st:"done"},
+  {n:"Intervals",       d:"The distance between two notes, up to compound",     min:4, q:12, L:2, s:"9/12",  st:"done"},
+  {n:"Chord quality",   d:"Major and minor up to 13ths, in voicings and timbres",min:4, q:10, L:1, s:"Next",  st:"next"},
+  {n:"Frequency bands", d:"Find the boosted or cut octave on an EQ graph",       min:6, q:10, L:3, s:"Start", st:""},
+  {n:"Harmonic mixing", d:"Camelot moves: blends, energy boosts and clashes",    min:3, q:6,  L:1, s:"Start", st:""},
+  {n:"Studio drill",    d:"Rotates daily: level, stereo, compression, saturation, tuning, reverb", min:4, q:10, L:1, s:"Start", st:"", studio:true},
+];
+const leds=L=>`<span class="leds" role="img" aria-label="Level ${L} of 5">${[1,2,3,4,5].map(i=>`<i class="${i<=L?"on":""}"></i>`).join("")}</span>`;
+
+$("#welcomeMixer").innerHTML=BLOCKS.map((b,i)=>`<li class="strip">
+  <span class="ch"><span class="no">CH ${String(i+1).padStart(2,"0")}</span><span class="st" aria-hidden="true"></span></span>
+  <span><span class="nm">${b.n}</span>${b.studio?`<span class="studiotag">studio</span>`:""}<span class="ds" style="display:block">${b.d}</span></span>
+  <span class="fader"><span class="rd num">${b.min}<small>min</small></span><span class="track" aria-hidden="true"><i style="width:${b.min/6*100}%;--v:${b.min/6*100}%"></i></span></span>
+</li>`).join("")+`<li class="mixsum" aria-hidden="true"><span>Master</span><b class="num">25:00</b></li>`;
+
+$("#planMixer").innerHTML=BLOCKS.map((b,i)=>`<li style="display:contents"><button class="strip ${b.st}" aria-label="Block ${i+1}, ${b.n}, level ${b.L} of 5, ${b.min} minutes, ${b.st==="done"?"score "+b.s:b.st==="next"?"next up":"not started"}">
+  <span class="ch"><span class="no">CH ${String(i+1).padStart(2,"0")}</span><span class="st" aria-hidden="true"></span></span>
+  <span><span class="nm">${b.n==="Studio drill"?"Fine tuning":b.n}</span>${b.studio?`<span class="studiotag">studio</span>`:""}<span class="ds" style="display:block">${b.studio?"Higher or lower, down to 5 cents":b.d}</span></span>
+  <span class="fader"><span class="score num">${b.s}</span><span class="lvrow" style="display:flex;gap:6px;align-items:center">${leds(b.L)}</span></span>
+</button></li>`).join("");
+
+$("#sessbar").innerHTML=Array.from({length:25},(_,i)=>`<i class="${i<8?"on":""}"></i>`).join("");
+
+/* ---------- Camelot wheel as a jog wheel ---------- */
+const CAM_A=["G♯m","E♭m","B♭m","Fm","Cm","Gm","Dm","Am","Em","Bm","F♯m","C♯m"];
+const CAM_B=["B","F♯","D♭","A♭","E♭","B♭","F","C","G","D","A","E"];
+const pol=(r,deg)=>{const a=(deg-90)*Math.PI/180;return [r*Math.cos(a),r*Math.sin(a)]};
+function sector(r0,r1,a0,a1){const [x0,y0]=pol(r1,a0),[x1,y1]=pol(r1,a1),[x2,y2]=pol(r0,a1),[x3,y3]=pol(r0,a0);
+  return `M${x0.toFixed(2)} ${y0.toFixed(2)}A${r1} ${r1} 0 0 1 ${x1.toFixed(2)} ${y1.toFixed(2)}L${x2.toFixed(2)} ${y2.toFixed(2)}A${r0} ${r0} 0 0 0 ${x3.toFixed(2)} ${y3.toFixed(2)}Z`;}
+function wheel(el,{from,to,keys,strobe}){
+  let s="";
+  if(strobe){ s+=`<g class="strobe">`; for(let i=0;i<72;i++){const [x,y]=pol(162,i*5); s+=`<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="${i%6===0?2.2:1.3}"/>`;}
+    s+=`<rect class="mk" x="-2" y="-169" width="4" height="13" rx="2"/></g>`; }
+  for(let i=1;i<=12;i++){ const c=i*30, a0=c-15, a1=c+15;
+    for(const [ring,r0,r1,names] of [["B",108,150,CAM_B],["A",62,106,CAM_A]]){
+      const id=i+ring, cls=id===to?" to":id===from?" from":"";
+      s+=`<path class="seg ${ring}${cls}" d="${sector(r0,r1,a0,a1)}"/>`;
+      const rm=(r0+r1)/2, [x,y]=pol(rm,c);   // code and key name stacked vertically on the segment centre
+      s+=`<text class="code ${ring}${id===to?" to":""}" x="${x.toFixed(1)}" y="${(keys?y-6:y).toFixed(1)}">${id}</text>`;
+      if(keys) s+=`<text class="keyn${id===to?" to":""}" x="${x.toFixed(1)}" y="${(y+10).toFixed(1)}">${names[i-1]}</text>`;
+    } }
+  if(from&&to){ const [x0,y0]=pol(56,8*30),[x1,y1]=pol(56,9*30); s+=`<path class="arc" d="M${x0.toFixed(1)} ${y0.toFixed(1)}A56 56 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}"/>`;}
+  s+=`<circle class="platter" r="${from?52:58}"/>`;
+  el.innerHTML=s;
+}
+wheel($("#wheel"),{from:"8A",to:"9A",keys:true,strobe:true});
+wheel($("#wheel2"),{keys:false,strobe:false});
+
+/* ---------- demo: Am pad, then Em pad (Web Audio, offline) ---------- */
+let ac=null;
+function pad(t,midis,dur){ const g=ac.createGain(), f=ac.createBiquadFilter(); f.type="lowpass"; f.frequency.value=1800; g.connect(ac.destination); f.connect(g);
+  g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.16,t+.06); g.gain.setTargetAtTime(0,t+dur-.25,.12);
+  midis.forEach(m=>{ [-6,6].forEach(det=>{ const o=ac.createOscillator(); o.type="sawtooth"; o.frequency.value=440*Math.pow(2,(m-69)/12); o.detune.value=det; o.connect(f); o.start(t); o.stop(t+dur+.4); }); }); }
+$("#demo").onclick=()=>{ ac=ac||new (window.AudioContext||window.webkitAudioContext)(); const t=ac.currentTime+.05;
+  pad(t,[57,60,64,45],1.7); pad(t+1.8,[52,55,59,64,40],1.9);
+  const j=$("#jog"); j.classList.add("spin"); setTimeout(()=>j.classList.remove("spin"),3800); };
+
+/* ---------- plan rack ---------- */
+let cells=""; const lv=[0,0,1,0,2,0,0, 0,1,0,0,0,0,0, 0,0,0,0,0,0,0, 0,2,0,1,0,0,0, 1,0,0,0,3,0,0, 0,2,1,0,0,2,0, 3,0,2,0,0,1,2, 3,2,3,2,"T",9,9];
+lv.forEach(v=>cells+= v===9?`<i class="pad0"></i>`:v==="T"?`<i class="l2 today"></i>`:`<i class="${v?"l"+v:""}"></i>`); $("#heat").innerHTML=cells;
+const ALL=[["Scale degrees",2,"88%"],["Intervals",2,"79%"],["Chord quality",1,"71%"],["Frequency bands",3,"84%"],["Harmonic mixing",1,"67%"],["Level matching",1,"–"],["Stereo position",2,"90%"],["Compression",1,"–"],["Saturation",1,"–"],["Fine tuning",1,"–"],["Reverb decay",1,"–"]];
+$("#lvl").innerHTML=ALL.map(([n,L,a])=>`<span>${n}</span>${leds(L)}<span class="acc num">${a}</span>`).join("");
+const FM=[["31 Hz","Sub rumble"],["63 Hz","Sub · kick weight"],["125 Hz","Bass body"],["250 Hz","Warmth · mud"],["500 Hz","Boxy"],["1k Hz","Honk · nasal"],["2k Hz","Presence · bite"],["4k Hz","Edge · harsh"],["8k Hz","Sibilance · crisp"],["16k Hz","Air"]];
+$("#fmap").innerHTML=FM.map(([f,d])=>`<dt class="num">${f}</dt><dd><b>${d}</b></dd>`).join("");
+
+/* ---------- views ---------- */
+function show(v){ $("#welcome").hidden=v!=="welcome"; $("#plan").hidden=v!=="plan"; window.scrollTo(0,0); }
+$$("[data-start],[data-goplan]").forEach(b=>b.onclick=()=>show("plan"));
+$$("[data-gowelcome]").forEach(b=>b.onclick=e=>{e.preventDefault(); show("welcome");});
+show(qs.get("view")==="plan"?"plan":"welcome");
+
+/* sticky start bar on phone once the hero button scrolls away */
+const dock=$("#dock"), dockBtn=dock.querySelector("button");
+if(qs.has("shot")) dock.remove();   /* full-page screenshots: the fixed bar would land mid-page */
+else if("IntersectionObserver" in window){ const ends=[$("#heroCta"),$(".endcta")]; const vis=new Map();
+  const io=new IntersectionObserver(es=>{ es.forEach(e=>vis.set(e.target,e.isIntersecting)); const on=![...vis.values()].some(Boolean);
+    dock.classList.toggle("show",on); dock.setAttribute("aria-hidden",String(!on)); dockBtn.tabIndex=on?0:-1; },{threshold:0});
+  ends.forEach(el=>io.observe(el)); }
+})();
+</script>
+</body>
+</html>

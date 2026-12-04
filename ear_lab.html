@@ -456,7 +456,7 @@ const DEG=[
   {l:"♭3",n:"Me",fn:"Borrowed minor 3rd",t:"The blue note in a major key. Melts down to 2.",res:2},
   {l:"3",n:"Mi",fn:"Mediant",t:"Stable. The note that makes the key sound major.",res:0},
   {l:"4",n:"Fa",fn:"Subdominant",t:"Leans down a half step onto 3.",res:4},
-  {l:"♯4",n:"Fi",fn:"Raised 4th (tritone)",t:"The most unstable note in the key. Pushes up a half step to 5.",res:7},
+  {l:"♯4",n:"Fi",fn:"Raised 4th (tritone)",t:"A tritone above home and the least stable note here. Pushes up a half step to 5.",res:7},
   {l:"5",n:"Sol",fn:"Dominant",t:"Stable and strong, a second home. Happy to rise a 4th to 1.",res:12},
   {l:"♭6",n:"Le",fn:"Borrowed minor 6th",t:"Sighing and dark. Falls a half step to 5.",res:7},
   {l:"6",n:"La",fn:"Submediant",t:"Soft and open; the relative minor's root. Leans down to 5.",res:7},
@@ -473,14 +473,14 @@ const IV_SETS=[[4,7,12],[3,4,5,7,12],[2,3,4,5,7,9,12],ALL12,ALL12.concat([14,15,
 const CH={
   maj:["Major",[[0,1],[4,3],[7,5]],"Bright and settled. A major 3rd with a minor 3rd on top."],
   min:["Minor",[[0,1],[3,3],[7,5]],"Darker but still settled. A minor 3rd with a major 3rd on top."],
-  dim:["Diminished",[[0,1],[3,3],[6,5]],"Small and tense. Two minor 3rds stacked; the ♭5 makes a tritone with the root."],
-  aug:["Augmented",[[0,1],[4,3],[8,5]],"Floating and unresolved. Two major 3rds stacked; the ♯5 wants to keep rising."],
-  sus2:["Sus2",[[0,1],[2,2],[7,5]],"Open and neutral, neither major nor minor: the 2 replaces the 3rd."],
-  sus4:["Sus4",[[0,1],[5,4],[7,5]],"Suspended. The 4 rubs against the 5 and wants to fall to the 3rd."],
+  dim:["Diminished",[[0,1],[3,3],[6,5]],"Small and tense, like a minor chord squeezed. Two minor 3rds stacked; the ♭5 makes a tritone with the root."],
+  aug:["Augmented",[[0,1],[4,3],[8,5]],"Floating and unresolved, like a major chord stretched. Two major 3rds stacked; the ♯5 wants to keep rising."],
+  sus2:["Sus2",[[0,1],[2,2],[7,5]],"Open and neutral, neither major nor minor: the 2 replaces the 3rd. Lighter than Sus4, with less pull."],
+  sus4:["Sus4",[[0,1],[5,4],[7,5]],"Suspended and expectant. The 4 sits where the 3rd should be and wants to fall onto it."],
   maj7:["Maj7",[[0,1],[4,3],[7,5],[11,7]],"Lush and soft. The 7 sits a half step under the octave."],
-  dom7:["Dom7",[[0,1],[4,3],[7,5],[10,7]],"Bluesy and restless, the V chord. The 3 and ♭7 form a tritone that wants to resolve."],
+  dom7:["Dom7",[[0,1],[4,3],[7,5],[10,7]],"Bluesy and restless, the V chord. The ♭7 sits a whole step under the octave and makes a tritone with the 3, which wants to resolve."],
   m7:["Min7",[[0,1],[3,3],[7,5],[10,7]],"Smooth and mellow. A minor triad with a relaxed ♭7."],
-  m7b5:["Min7♭5",[[0,1],[3,3],[6,5],[10,7]],"Half-diminished: dark and searching. The ii chord of a minor key."],
+  m7b5:["Min7♭5",[[0,1],[3,3],[6,5],[10,7]],"Half-diminished: dark and searching, the ii chord of a minor key. A diminished triad with a ♭7; Dim7 lowers that 7th a half step more."],
   dim7:["Dim7",[[0,1],[3,3],[6,5],[9,7]],"Suspense-film tension. Minor 3rds all the way up, perfectly symmetrical."],
   mmaj7:["MinMaj7",[[0,1],[3,3],[7,5],[11,7]],"Noir tension: a minor triad clashing with a major 7."],
   maj9:["Maj9",[[0,1],[4,3],[7,5],[11,7],[14,9]],"Airy and wide. Maj7 with a 9 on top."],
@@ -518,7 +518,7 @@ function chAmbiguous(t,inv,set){
   return set.some(k=>k!==t && CH[k][1].length===tones.length && CH[k][1].every(x=>pcs.has(x[0]%12)));
 }
 const BAND_DESC={31:"Sub rumble",63:"Sub · kick weight",125:"Bass body",250:"Warmth · mud",500:"Boxy",1000:"Honk · nasal",2000:"Presence · bite",4000:"Edge · harsh",8000:"Sibilance · crisp",16000:"Air"};
-const BAND_TIP={31:"Felt more than heard. Cut it on almost everything but kick and sub.",63:"Kick thump, 808 fundamental. Where the sub lives.",125:"Bass guitar and synth bass body, low male vocal chest.",250:"Fullness or mud. The usual cut on guitars, pads and vocals.",500:"Cardboard, boxy tone. Small cuts open up a busy mix.",1000:"Honk and nasal tone; the ear's focus. Telephone voice.",2000:"Bite and attack. Vocal intelligibility, guitar pick.",4000:"Edge and harshness; ear fatigue lives here.",8000:"Sibilance, hi-hat sizzle, de-esser territory.",16000:"Air and sheen. Gentle shelves, never surgical."};
+const BAND_TIP={31:"Felt more than heard; small speakers can't play it. Cut it on almost everything but kick and sub.",63:"Kick thump, 808 fundamental. Where the sub lives.",125:"Bass guitar and synth bass body, low male vocal chest.",250:"Fullness or mud. The usual cut on guitars, pads and vocals.",500:"Cardboard, boxy tone. Small cuts open up a busy mix.",1000:"Honk and nasal tone, the middle of the telephone band. A boost sounds like a voice through a cheap speaker.",2000:"Bite and attack. Vocal intelligibility, guitar pick.",4000:"Edge and harshness. The ear is most sensitive around here, so boosts tire it fast.",8000:"Sibilance, hi-hat sizzle, de-esser territory.",16000:"Air and sheen. Gentle shelves, never surgical."};
 const FREQ_CFG=[{bands:[125,1000,8000],g:15,pm:false,src:"keys"},{bands:[125,500,2000,8000],g:12,pm:false,src:"keys"},
   {bands:[63,125,250,500,1000,2000,4000,8000],g:9,pm:false,src:"groove"},{bands:[63,125,250,500,1000,2000,4000,8000,16000],g:9,pm:true,src:"groove"},
   {bands:[31,63,125,250,500,1000,2000,4000,8000,16000],g:6,pm:true,src:"groove"}];
@@ -615,7 +615,7 @@ function camRel(ka,kb){
 
 const M={
  degrees:{name:"Scale degrees",desc:"Hear the key, name the note's function",
-  tip:"Sing the tonic back after the cadence, then walk up or down to the note. Hear where it wants to resolve: 7 pulls to 1, 4 leans to 3.",
+  tip:"Sing 1 right after the cadence, then walk up the scale until you reach the note. If it is near the top, walk down from the high 1 instead. Then feel where it wants to go: 7 pulls up to 1, 4 leans down to 3.",
   gen(r,L){ const tonic=55+Math.floor(r()*10), set=DEG_SETS[L-1], s=pick(r,set), key=ROOT_NAME[tonic%12];
    const sp=x=>spell(key,x,DEG_LET[x]), scale=[0,2,4,5,7,9,11].map(sp).join(" ");
    const cad=t=>{ [[0,4,7],[0,5,9],[-1,2,7],[0,4,7]].forEach((c,i)=>{ chord(c.map(x=>tonic+x),t+i*0.6,0.75); note(m2f(tonic-12+[0,5,7,0][i]),t+i*0.6,0.75,0.12); }); };
@@ -624,7 +624,7 @@ const M={
    return {prompt:`Key of ${key} major (${scale}). After the I–IV–V–I cadence, which scale degree is the last note?`,
     review(p){ const pi=+p, d=DEG[s];
      const lines=[["Answer",`${d.l} · ${d.n} · ${d.fn}: ${sp(s)}`],
-                  ["From the tonic",s===0?`${key} itself`:`${ivLong(s)} above ${key} (${s} semitones)`],
+                  ["From the tonic",s===0?`${key} itself`:`${ivLong(s)} above ${key} (${s} semitone${s>1?"s":""})`],
                   ["Tendency",d.t]];
      const sounds=[{label:"Hear it resolve",fn:()=>{const t=start(); I(t); note(m2f(tonic+s),t+1.1,0.9,0.3); note(m2f(tonic+d.res),t+2.0,1.6,0.3); sched(d.l+" → "+DEG[d.res%12].l,t+1.1);}}];
      if(pi!==s){ const g=Math.abs(pi-s);
@@ -638,7 +638,7 @@ const M={
     explain:`${DEG[s].l} (${DEG[s].n}): ${sp(s)} in ${key} major.`};
   }},
  intervals:{name:"Intervals",desc:"Melodic and harmonic, up to compound",
-  tip:"Name the quality first (consonant, open, tense), then the size. Thirds and sixths are sweet; seconds and sevenths rub; the tritone is unstable.",
+  tip:"First decide small, medium or large, then listen to the character. 3rds and 6ths sound sweet; 4ths, 5ths and octaves sound open and hollow; 2nds and 7ths sound tense; the tritone sounds unstable. If you are unsure, sing the two notes back.",
   gen(r,L){ const root=50+Math.floor(r()*12), set=IV_SETS[L-1], s=pick(r,set);
    let dir=L<=3?"asc":L===4?pick(r,["asc","desc"]):pick(r,["asc","desc","harm"]); if(s>12&&dir==="desc") dir="asc"; // L1–3 ascending only
    const play=(t,d)=>{ const v=0.3; if(d==="harm"){chord([root,root+s],t,1.8);} else if(d==="asc"){note(m2f(root),t,1.1,v);note(m2f(root+s),t+0.75,1.4,v);} else {note(m2f(root+s),t,1.1,v);note(m2f(root),t+0.75,1.4,v);} };
@@ -646,10 +646,10 @@ const M={
    return {prompt:`${dl} interval. Name it.`,
     sounds:[{label:"Play",fn:()=>play(start(),dir)},{label:"Together",fn:()=>play(start(),"harm")}],
     choices:set.map(x=>({id:String(x),label:IV[x][0],sub:x+" st"})), answer:String(s),
-    explain:`${IV[s][1][0].toUpperCase()+IV[s][1].slice(1)}, ${s} semitones (${NOTE_NAMES[root%12]} to ${NOTE_NAMES[(root+s)%12]}).`};
+    explain:`${IV[s][1][0].toUpperCase()+IV[s][1].slice(1)}, ${s} semitone${s>1?"s":""} (${dir==="desc"?`${NOTE_NAMES[(root+s)%12]} down to ${NOTE_NAMES[root%12]}`:dir==="harm"?`${NOTE_NAMES[root%12]} and ${NOTE_NAMES[(root+s)%12]} together`:`${NOTE_NAMES[root%12]} up to ${NOTE_NAMES[(root+s)%12]}`}). ${IV_CHAR[s]}`};
   }},
  chords:{name:"Chord quality",desc:"Triads to 13ths, in varied voicings and sounds",
-  tip:"Listen for the third first (major or minor), then the fifth (perfect, flat or sharp), then what sits on top: a 6, a 7th, a 9. The sound changes every question (keys, pad, pluck, organ) and some chords are spread open: judge the intervals, not the timbre.",
+  tip:"Listen for the 3rd first (major or minor), then the 5th (perfect, flat or sharp), then what sits on top: a 6, a 7th, a 9. The instrument changes every question (keys, pad, pluck, organ), so ignore the tone and follow the notes. Arpeggio plays the notes one by one when the block chord is unclear.",
   gen(r,L){ const set=CH_SETS[L-1], root=46+Math.floor(r()*13), rn=ROOT_NAME[root%12], t=pick(r,set), c=CH[t];
    let inv=0;
    if(L>=4 && c[1].length<=4 && !CH_NOINV.has(t)){ const i=Math.floor(r()*c[1].length); if(!chAmbiguous(t,i,set)) inv=i; }
@@ -679,7 +679,7 @@ const M={
     explain:`${c[0]} (${formula(t)}) on ${rn}, ${INV[inv]}${open?", open voicing":""}.`};
   }},
  freq:{name:"Frequency bands",desc:"Find the boosted or cut octave",
-  tip:"Toggle EQ in and bypass. Ask which word fits the change: rumble, body, mud, box, honk, bite, edge, sizzle or air. Then check the map.",
+  tip:"Toggle EQ in and Bypass a few times. First decide low, middle or high, then pick the word that fits the change: rumble, body, mud, box, honk, bite, edge, sizzle or air. The frequency map lists them.",
   gen(r,L){ const cfg=FREQ_CFG[L-1], f=pick(r,cfg.bands), sign=cfg.pm&&r()<0.5?-1:1;
    const src=S.freqSrc==="auto"?cfg.src:S.freqSrc, g=cfg.g*sign;
    const q={f,g,src};
@@ -689,10 +689,10 @@ const M={
     layout:cfg.pm?"freqpm":"freq", bands:cfg.bands, gdb:cfg.g,
     sounds:[{id:"in",label:"EQ in",fn:()=>eqPlay(q,true)},{id:"out",label:"Bypass",fn:()=>eqPlay(q,false)},{id:"stop",label:"Stop",fn:stopAll}],
     choices, answer:cfg.pm?(sign>0?"+":"-")+f:String(f),
-    explain:`${sign>0?"+":"−"}${cfg.g} dB at ${fmtF(f)}Hz: ${BAND_DESC[f].toLowerCase()}. ${BAND_TIP[f]}`};
+    explain:`${sign>0?"+":"−"}${cfg.g} dB at ${fmtF(f)} Hz: ${BAND_DESC[f].toLowerCase()}. ${BAND_TIP[f]}`};
   }},
  camelot:{name:"Harmonic mixing",desc:"Camelot moves: 7A→8A, 7A→6A, 7A→7B, diagonals, boosts",
-  tip:"Camelot wheel: the numbers step by 5ths, A is minor, B is major. Lock onto Loop A's home chord, then ask whether Loop B keeps the same notes (same key, ±1, A↔B) or drags new ones in. Use Blend: compatible keys melt together, clashes rub. Like two real tracks, the loops differ (pads, stabs, arps, hooks, broken keys), so judge the notes, not the texture.",
+  tip:"Camelot wheel: the numbers step by 5ths, A is minor, B is major. Lock onto Loop A's home chord, then press Blend: compatible keys melt together, clashes rub. From level 3 the loops play different parts (pads, stabs, arps, hooks), like two real tracks, so listen to the notes and ignore the sound.",
   gen(r,L){ const cfg=CAM_LV[L-1], k1=cam(1+Math.floor(r()*12),r()<0.5?"A":"B"), mv=pick(r,cfg.moves);
    /* each loop is its own track: own progression, own idea (from level 2 the two loops never share an idea) */
    const ideas=Object.keys(CAM_IDEAS), ideaA=pick(r,ideas), ideaB=L>=3?pick(r,ideas.filter(x=>x!==ideaA)):ideaA;
@@ -722,13 +722,13 @@ const M={
                :`Loop A is in ${nm1}. Which Camelot key is Loop B in?`;
    const why=m=>{ const sh=camShared(k1,keyOfMove(m)).n; return {
      same:"Same seven notes, same home note. The safest blend there is: layer the two tracks as long as you like; only the groove and sound change.",
-     up1:"One step clockwise is up a 5th, toward the dominant. Six of seven notes are shared, so the blend is smooth and the new key feels like a gentle lift. The bread-and-butter DJ move.",
-     down1:"One step anticlockwise is down a 5th, toward the subdominant. Six of seven notes are shared, so the blend is smooth; the mood settles rather than lifts.",
+     up1:"One step clockwise is up a 5th, toward the dominant. Six of seven notes are shared and the odd one out moves up a half step, so the blend is smooth and the new key feels like a gentle lift. The bread-and-butter DJ move.",
+     down1:"One step anticlockwise is down a 5th, toward the subdominant. Six of seven notes are shared and the odd one out drops a half step, so the blend is smooth and the mood settles.",
      rel:"Same number, other letter: the relative major or minor. Identical notes with a different home note, so nothing clashes while the mood flips: A→B brightens, B→A darkens.",
      diag:k1.l==="A"?"Diagonal: +1 and into major, i.e. the relative major of the +1 key. Six of seven notes are shared, so it still blends, and you get a lift and a brighter mood in one move."
                     :"Diagonal: −1 and into minor, i.e. the relative minor of the −1 key. Six of seven notes are shared, so it still blends while the mood darkens and settles.",
      boost2:"+2 on the wheel lifts the key a whole step. Only five notes are shared, so keep the overlap short and swap on a phrase; the rise in pitch reads as a jolt of energy.",
-     boost7:`+7 on the wheel is a semitone up, the classic 'truck-driver' key change. Only ${sh} notes are shared, so don't layer: cut on the downbeat or out of a breakdown and it lands as a lift, not a clash.`,
+     boost7:`+7 on the wheel is a semitone up, the classic 'truck-driver' key change. Only ${sh} notes are shared, so don't layer: cut on the downbeat or out of a breakdown, and the jump reads as a lift.`,
      clash:`${cdn===6?"Straight across the wheel":(sd>0?"+":"−")+Math.abs(sd)+" steps round the wheel"}${csw?" plus a mode switch":""}: only ${sh} of 7 notes shared, so the out-of-key notes rub in the blend. Avoid long overlaps: cut on a drop, ride a drums-only section, or walk round the wheel in compatible moves.`}[m]; };
    return {prompt,choices,answer,
     sounds:[{label:"A → B",fn:()=>pair(k1,k2,"Loop A","Loop B",SA)},{label:"Blend",fn:()=>blend(k1,k2)},
@@ -753,12 +753,12 @@ const M={
     explain:`${c1} → ${c2}: ${mvLab(mv)}.`};
   }},
  level:{name:"Level matching",desc:"Which is louder, down to 0.5 dB",studio:true,
-  tip:"Louder almost always sounds better, which is why every A/B in mixing must be level matched. Train the smallest step you can trust.",
+  tip:"Louder almost always sounds better, which is why every A/B in mixing must be level matched. Pick one element, like the hats or the kick, and compare it on A and B. Play A → B more than once before you answer.",
   gen(r,L){ const d=DIFFS[L-1], loud=r()<0.5?"A":"B", off=pick(r,[0,1,2]), ga=loud==="A"?dbLin(d):1, gb=loud==="B"?dbLin(d):1, base=0.7;
    const pa=t=>playBuf(assets.groove,t,off,1.8,base*ga), pb=t=>playBuf(assets.groove,t,off,1.8,base*gb);
    return {prompt:"The same clip, twice. Which one is louder?",
     sounds:[{label:"A → B",fn:()=>{const t=start(); pa(t); pb(t+2.1); sched("A",t); sched("B",t+2.1); sched("",t+3.9);}},{label:"A",fn:()=>pa(start())},{label:"B",fn:()=>pb(start())}],
-    choices:[{id:"A",label:"A",sub:"louder"},{id:"B",label:"B",sub:"louder"}], answer:loud, explain:`${loud} was ${d} dB louder.`};
+    choices:[{id:"A",label:"A",sub:"louder"},{id:"B",label:"B",sub:"louder"}], answer:loud, explain:`${loud} was ${d} dB louder. The louder play also sounds closer, with a little more low end and top end.`};
   }},
  stereo:{name:"Stereo position",desc:"Place a source on the pan axis",studio:true,
   tip:"Headphones on, both sides. L100 ref should sound only in your left ear and R100 ref only in your right; if they sound the same, your output is mono (phone speaker, one earbud, Bluetooth hands-free or a mono-audio setting). Anchor on the three references, then place the phrase between them.",
@@ -770,13 +770,13 @@ const M={
     choices:set.map(x=>({id:String(x),label:panLabel(x),sub:""})), answer:String(p), explain:`Panned ${panLabel(p)}.`};
   }},
  dynamics:{name:"Compression",desc:"Spot the compressed clip, loudness matched",studio:true,
-  tip:"Both clips have the same RMS level. Listen to the kick and snare attack: compression flattens the peaks and lifts the space between hits.",
+  tip:"Both clips have the same average loudness (RMS), so loudness is no clue. Listen to the kick and snare attack: compression softens the hits and brings up the sound between them.",
   gen(r,L){ const comp=r()<0.5?"A":"B", cb=assets.comp[L], dry=assets.groove;
    const pa=t=>playBuf(comp==="A"?cb:dry,t,0,4,0.9), pb=t=>playBuf(comp==="B"?cb:dry,t,0,4,0.9);
    return {prompt:"One clip is compressed and loudness matched. Which one?",
     sounds:[{label:"A → B",fn:()=>{const t=start(); pa(t); pb(t+4.3); sched("A",t); sched("B",t+4.3); sched("",t+8.3);}},{label:"A",fn:()=>pa(start())},{label:"B",fn:()=>pb(start())}],
     choices:[{id:"A",label:"A",sub:"compressed"},{id:"B",label:"B",sub:"compressed"}], answer:comp,
-    explain:`${comp} had ${RATIOS[L-1]}:1 at −30 dB threshold, 2 ms attack. Transients were the giveaway.`};
+    explain:`${comp} was compressed (${RATIOS[L-1]}:1, threshold −30 dB, 2 ms attack): softer hits and a fuller sound between them.`};
   }},
  saturation:{name:"Saturation",desc:"Hear harmonic drive, loudness matched",studio:true,
   tip:"Saturation rounds the peaks and adds upper harmonics. It sounds thicker and slightly closer. Focus on the bass and the hats.",
@@ -785,10 +785,10 @@ const M={
    return {prompt:"One clip runs through a soft-clip saturator. Which one?",
     sounds:[{label:"A → B",fn:()=>{const t=start(); pa(t); pb(t+4.3); sched("A",t); sched("B",t+4.3); sched("",t+8.3);}},{label:"A",fn:()=>pa(start())},{label:"B",fn:()=>pb(start())}],
     choices:[{id:"A",label:"A",sub:"saturated"},{id:"B",label:"B",sub:"saturated"}], answer:sat,
-    explain:`${sat} had tanh drive ×${DRIVES[L-1]}, RMS matched.`};
+    explain:`${sat} was saturated (soft-clip drive ×${DRIVES[L-1]}), matched in loudness: fuzz on the bass and rounder peaks.`};
   }},
  tuning:{name:"Fine tuning",desc:"Higher or lower, down to 5 cents",studio:true,
-  tip:"Hold the first pitch in your head; don't compare loudness or timbre. Under 10 cents you're hearing what a tuner shows.",
+  tip:"Hum the first note quietly, then hear whether the second sits above or below your hum. Use Slow if the notes go by too fast. Ignore loudness and tone; only the pitch moves.",
   gen(r,L){ const c=CENTS[L-1], dir=r()<0.5?1:-1, f=196*Math.pow(2,r()*1.2), f2=f*Math.pow(2,dir*c/1200);
    return {prompt:"Is the second note higher or lower than the first?",
     sounds:[{label:"Play",fn:()=>{const t=start(); note(f,t,1.1,0.3); note(f2,t+1.3,1.2,0.3);}},{label:"Slow",fn:()=>{const t=start(); note(f,t,1.8,0.3); note(f2,t+2.2,1.8,0.3);}}],
@@ -796,13 +796,13 @@ const M={
     explain:`${dir>0?"Higher":"Lower"} by ${c} cents (${f.toFixed(1)} → ${f2.toFixed(1)} Hz).`};
   }},
  reverb:{name:"Reverb decay",desc:"Estimate RT60 of the space",studio:true,
-  tip:"Count the tail after the chord stab and after the pluck. Compare with the dry reference to separate the source from the room.",
+  tip:"Listen after the chord stab and after the pluck and count how long the tail rings. At 120 BPM one beat is half a second. Play Dry ref to hear where the sound itself stops.",
   gen(r,L){ const set=DECAYS[L-1], d=pick(r,set);
    const play=(t,dec)=>{ const s=ctx.createBufferSource(); s.buffer=dec?assets.rev[dec]:assets.hit; s.connect(bus); s.start(t); };
    return {prompt:"How long is the reverb decay (RT60)?",
     sounds:[{label:"Play",fn:()=>play(start(),d)},{label:"Dry ref",fn:()=>play(start(),0)}],
     choices:set.map(x=>({id:String(x),label:x===0?"Dry":x+" s",sub:x===0?"no reverb":x<0.7?"room":x<1.6?"hall":"cathedral"})), answer:String(d),
-    explain:d===0?"It was dry.":`${d} s decay.`};
+    explain:d===0?"It was dry: no tail after the stab and the pluck.":`${d} s decay: ${d<0.7?"a small room":d<1.6?"a hall":"a big hall or cathedral"}.`};
   }},
  mixed:{name:"Studio mix-up",desc:"One of each studio drill, at your levels",studio:true,
   tip:"Sunday review: every studio drill shuffled at its current level. No level changes today; just see what holds.",
@@ -812,9 +812,9 @@ const M={
    Each skill has a primer (about), a focus for each level (lv), and items(L): that level's answer options as playable
    examples, {id, label, what, play(t) → seconds}. A/B drills (ab) get a before/after demo instead of options.
    The mini-lesson shows before the first block at a new level; the review lesson after a block that misses the level-up mark. */
-const IV_CHAR={1:"The smallest step: a tense rub.",2:"One plain scale step.",3:"Dark and sweet: the first step of a minor chord.",4:"Bright and sweet: the first step of a major chord.",
-  5:"Open and rising, like a call to attention.",6:"Unstable and ambiguous, exactly half an octave.",7:"Hollow and strong: the power-chord sound.",8:"A dark, yearning leap.",
-  9:"Warm, wide and sweet.",10:"A bluesy, unresolved stretch.",11:"Just short of the octave: sharp and dissonant.",12:"The same note, higher.",
+const IV_CHAR={1:"The smallest step: a tense rub.",2:"One plain scale step.",3:"Dark and sweet: the bottom of a minor chord.",4:"Bright and sweet: the bottom of a major chord.",
+  5:"Open and rising, like a call; less settled than the 5th.",6:"Unstable and ambiguous, exactly half an octave.",7:"Hollow and strong: the power-chord sound.",8:"A dark, yearning leap.",
+  9:"Warm, wide and sweet.",10:"A bluesy, unresolved stretch.",11:"One half step short of the octave: sharp and tense.",12:"The same note, higher.",
   14:"A major 2nd plus an octave.",15:"A minor 3rd plus an octave.",16:"A major 3rd plus an octave.",17:"A perfect 4th plus an octave.",19:"A perfect 5th plus an octave."};
 function lsFreqDemo(f,g,src,t){
   const s=ctx.createBufferSource(); s.buffer=src==="keys"?assets.keys:assets.groove;
@@ -833,69 +833,69 @@ function camItem(m,k1){
 }
 const abDemo=(label,what,bufA,bufB,la,lb)=>({id:"demo",label,what,play:t=>{ playBuf(bufA,t,0,4,0.9); playBuf(bufB,t+4.3,0,4,0.9); sched(la,t); sched(lb,t+4.3); sched("",t+8.3); return 8.4; }});
 const LES={
- degrees:{about:"A scale degree is a note's job in the key, not its letter name. The I–IV–V–I cadence sets the key; then you judge where the last note sits against home (1). Stable notes (1, 3, 5) feel at rest; the others lean toward a neighbour.",
-  lv:["Only the three notes of the home chord. 1 sounds finished; 3 is sweet and settled, just above it; 5 is open and strong, higher still. Sing 1 after the cadence and ask: am I on it, a little above it, or well above it?",
-      "Major pentatonic: 2 and 6 join 1, 3 and 5. There are no half steps yet, so nothing sounds harsh. 2 sits just above home and wants to fall back to 1; 6 is soft and floats above 5.",
-      "The full major scale: 4 and 7 arrive, the two notes with the strongest pull. 7 leans hard up to 1; 4 sags down onto 3. If a note sounds itchy, it is probably one of these two.",
-      "Borrowed notes: ♭3 and ♭7 from minor and the blues. Against a major cadence ♭3 sounds bluesy and ♭7 sounds like a rock or Mixolydian riff.",
-      "All 12 notes. The last chromatic ones (♭2, ♯4, ♭6) are the darkest and least stable: ♭2 falls to 1, ♯4 climbs to 5, ♭6 sighs down to 5."],
+ degrees:{about:"A scale degree names a note by its job in the key. The I–IV–V–I cadence sets home (1); then you judge where the last note sits against it. Stable notes (1, 3, 5) feel at rest; the others lean toward a neighbour.",
+  lv:["Only the three notes of the home chord. 1 sounds finished, 3 is sweet and settled a little above it, and 5 is open and strong, higher still. Sing 1 after the cadence and ask whether the note is on it, a little above it or well above it.",
+      "Major pentatonic: 2 and 6 join 1, 3 and 5, with no half steps yet. 2 sits a step above home and wants to fall back to 1; 6 floats a step above 5 and wants to sink onto it. The usual mix-ups are 2 with 3 and 6 with 5: sing up from 1 and count the steps.",
+      "The full major scale: 4 and 7 arrive, the two notes with the strongest pull. 7 leans hard up to 1 and 4 sags down onto 3; each sits a half step from the note it wants. If a note sounds itchy, it is probably one of these two.",
+      "♭3 and ♭7 join, borrowed from minor and the blues. Each sits a half step below a note you know: ♭3 sounds bluesy and sinks to 2, where 3 sounds settled; ♭7 sounds like a rock riff and drops to 6, where 7 pushes up to 1. If the note sounds bluesy and wants to fall, pick the flat one.",
+      "All 12 notes: ♭2, ♯4 and ♭6 join, the darkest and least stable. ♭2 falls to 1, ♯4 climbs to 5 and ♭6 sighs down to 5. Each sits a half step from a note you know, so name that neighbour first, then decide which side of it you are on."],
   items:L=>DEG_SETS[L-1].map(x=>({id:String(x),label:`${DEG[x].l} · ${DEG[x].n}`,what:`${DEG[x].fn}. ${DEG[x].t}`,
     play:t=>{ chord([60,64,67],t,1.0); note(m2f(48),t,1.0,0.12); note(m2f(60+x),t+1.1,1.5,0.3); sched("Home chord (C)",t); sched(DEG[x].l,t+1.1); sched("",t+2.6); return 2.7; }}))},
  intervals:{about:"An interval is the distance between two notes, counted in semitones. Learn each one by its character first (sweet, open, tense, hollow), then confirm the size.",
-  lv:["Three very different sizes, all going up: the major 3rd (bright and sweet, the start of a major chord), the perfect 5th (hollow and strong, the power-chord sound) and the octave (the same note, higher).",
-      "The minor 3rd and the perfect 4th join. The minor 3rd is the darker sibling of the major 3rd. The 4th is open and rising, like a call; compare it with the 5th, which sounds more settled.",
-      "Seconds and sixths: the major 2nd is a single scale step, the major 6th a wide, warm leap. Still ascending only.",
-      "All 12 intervals, going up and coming down. New: m2 (the tightest rub), the tritone (unstable), m6, m7 and M7 (just short of the octave). A falling interval sounds different from the same one rising, so check it against the rising version.",
-      "Harmonic intervals (both notes at once) and compound ones beyond the octave. For harmonic pairs judge how smooth or rough they sound; for compound ones fold them down an octave (a 10th is a 3rd)."],
-  items:L=>IV_SETS[L-1].map(s=>({id:String(s),label:IV[s][0],what:`${IV[s][1][0].toUpperCase()+IV[s][1].slice(1)}, ${s} semitones. ${IV_CHAR[s]}`,
+  lv:["Three very different sizes, all going up: the major 3rd (bright and sweet, the start of a major chord), the perfect 5th (hollow and strong, the power-chord sound) and the octave (the same note, higher). Ask first whether the jump is small, medium or large.",
+      "The minor 3rd and the perfect 4th join. The minor 3rd is the darker sibling of the major 3rd, one semitone smaller. The 4th is open and sounds like it wants to keep going; the 5th, one step wider, sounds settled.",
+      "The major 2nd and major 6th join, still going up. The major 2nd is one scale step, the smallest gap so far. The major 6th is a wide, warm leap between the 5th and the octave: sweeter than the 5th and clearly short of the same note again.",
+      "The biggest step up: five new intervals (m2, tritone, m6, m7, M7) and falling intervals arrive together. Pair each new one with its neighbour: m2 with M2, the tritone with the 4th and 5th, m6 with M6, m7 and M7 with the octave. For a falling interval, press Together or sing it back upward, then name the size.",
+      "Harmonic intervals (both notes at once) and compound intervals beyond the octave join; compound ones only go up or sound together. For a harmonic pair, judge how smooth or rough it sounds: octaves, 5ths and 4ths blend, 3rds and 6ths are sweet, 2nds, 7ths and the tritone rub. For a compound interval, drop the top note an octave in your head: a 10th is a 3rd plus an octave."],
+  items:L=>IV_SETS[L-1].map(s=>({id:String(s),label:IV[s][0],what:`${IV[s][1][0].toUpperCase()+IV[s][1].slice(1)}, ${s} semitone${s>1?"s":""}. ${IV_CHAR[s]}`,
     play:t=>{ note(m2f(57),t,1.0,0.3); note(m2f(57+s),t+0.75,1.3,0.3); return 2.1; }}))},
  chords:{about:"Chord quality is the stack of intervals above the root. Find the 3rd first (major is bright, minor is dark), then the 5th (perfect, flat and tense, or sharp and floating), then anything on top.",
   lv:["Major or minor triads only. Major sounds bright and settled; minor sounds darker but just as settled. The only difference is the middle note, one semitone apart.",
-      "Diminished and augmented join. Diminished is a minor 3rd with a flat 5th: small and tense. Augmented is a major 3rd with a sharp 5th: floating and unresolved. If a chord doesn't feel at rest, it is one of these.",
-      "Colour chords: Sus2 and Sus4 (no 3rd, open), Maj7 (dreamy), Dom7 (bluesy, wants to move), Min7 (mellow), 6 and Add9 (bright but at rest). Some chords are spread open now: listen above the triad for the extra note.",
-      "Inversions start, so the root may not be in the bass. Use 'Bass, then chord' and judge the quality, not the lowest note. Min6, Min7♭5 and 7sus4 join.",
-      "Jazz and extended chords only: 9ths, altered dominants (7♯9, 7♭9), 13ths, Dim7 and MinMaj7. Every answer has a 6th or 7th, so decide major or minor 3rd first, then name the colour on top."],
+      "Diminished and augmented join. Diminished sounds like minor squeezed (minor 3rd, flat 5th): small and tense. Augmented sounds like major stretched (major 3rd, sharp 5th), so if a chord sounds major but won't settle, it is augmented.",
+      "Seven colour chords join: Sus2 and Sus4 (no 3rd, open), Maj7 (dreamy), Dom7 (bluesy, wants to move), Min7 (mellow), 6 and Add9 (bright but at rest). Find the triad first, then listen above it for the extra note: a 7 a half step under the octave means Maj7, a ♭7 a whole step under means Dom7 or Min7. Some chords are now spread open, so press Arpeggio when the block sounds blurred.",
+      "Inversions start, so the root may not be the lowest note. A major chord still sounds bright and a minor chord still dark: press 'Bass, then chord', hear the bass on its own, then judge the colour above it. Min6, Min7♭5 and 7sus4 join, and Sus2 leaves the set.",
+      "The triads leave: every chord now has four or more notes, and 9ths, altered dominants (7♯9, 7♭9), the 13, Dim7 and MinMaj7 join. Find the 3rd (major, minor, or none in 7sus4), then the 7th (a half step under the octave for major 7, a whole step under for ♭7, a minor 3rd under in Dim7), then the colour on top: 9, ♯9, ♭9 or 13. Add9, 6 and Min6 are the only ones with no 7th."],
   items:L=>CH_SETS[L-1].map(k=>({id:k,label:CH[k][0],what:`${formula(k)}; on C: ${chordNotes("C",CH[k][1]).join(" ")}. ${CH[k][2]}`,
     play:t=>{ chord(CH[k][1].map(x=>48+x[0]),t,2.2,0,"keys"); return 2.4; }}))},
- freq:{about:"A bell boost makes one octave of the spectrum louder; a cut makes it disappear. Each octave has its own word (body, mud, box, honk, bite, edge, sizzle, air). Toggle EQ in and Bypass: the change is the clue, not the overall sound.",
-  lv:["Three bands far apart with a big +15 dB boost on a keys bed: 125 Hz (bass body, boomy), 1 kHz (honky, nasal, like a phone) and 8 kHz (sizzle and crispness).",
-      "Four bands at +12 dB: 500 Hz (boxy, cardboard) joins, and the middle band moves up to 2 kHz (bite and presence).",
-      "Eight octave bands at +9 dB on a full groove. Neighbours are now one octave apart, so first find the region (low, mid, high), then compare the two closest words.",
-      "Boost or cut. A cut thins the sound (low cut), hollows it (mid cut) or dulls it (high cut). Decide boost or cut first, then where.",
-      "Ten bands including 31 Hz and 16 kHz, at only ±6 dB: real mixing moves. Use headphones or monitors for the extremes."],
+ freq:{about:"A bell boost makes one octave of the spectrum louder; a cut makes it quieter. Each octave has its own word (body, mud, box, honk, bite, edge, sizzle, air). Toggle EQ in and Bypass and listen to what changes between them.",
+  lv:["Three bands far apart, each with a big +15 dB boost on a keys bed: 125 Hz (bass body, boomy), 1 kHz (honky, nasal, like a phone) and 8 kHz (sizzle and crispness). Decide low, middle or high; that is the whole task at this level.",
+      "Four bands at +12 dB: 500 Hz (boxy, cardboard) joins, and the middle band moves up to 2 kHz (bite and presence). 500 Hz makes the sound hollow and boxed in; 2 kHz pushes it forward with a sharper edge.",
+      "Eight octave bands at +9 dB, and the source switches to a full groove with drums. New: 63 Hz (kick weight), 250 Hz (warmth or mud), 1 kHz (honk) and 4 kHz (edge). Neighbours are now one octave apart, so find the region first (low, mid, high), then choose between the two closest words.",
+      "Cuts arrive, and 16 kHz (air) joins. A cut is harder to hear than a boost because something goes missing: a low cut thins the sound, a mid cut hollows it, a high cut dulls it. If Bypass sounds fuller or brighter than EQ in, it was a cut; then find where.",
+      "31 Hz joins, so all ten octave bands are in play, at only ±6 dB: the size of real mixing moves. 31 Hz and 16 kHz need headphones or full-range monitors; laptop and phone speakers barely play them."],
   items:L=>{ const cfg=FREQ_CFG[L-1], src=S.freqSrc==="auto"?cfg.src:S.freqSrc;
     return cfg.bands.flatMap(f=>(cfg.pm?[1,-1]:[1]).map(s=>({id:cfg.pm?(s>0?"+":"-")+f:String(f),key:(s<0?"-":"")+f,label:`${cfg.pm?(s>0?"+":"−"):""}${fmtF(f)} Hz`,
       what:`${cfg.pm?(s>0?"Boost: ":"Cut: "):""}${BAND_DESC[f]}. ${BAND_TIP[f]}`,play:t=>lsFreqDemo(f,cfg.g*s,src,t)}))); }},
- camelot:{about:"The Camelot wheel numbers the keys 1–12 in steps of a fifth; A is minor, B is major. Moves that keep 6 or 7 of the 7 notes blend smoothly: same code, ±1, and A↔B. Every example here blends Loop A into Loop B so you can hear whether the notes rub.",
-  lv:["Compatible or clash? Compatible moves keep almost every note (same key, ±1, relative A↔B). Clashes jump far round the wheel and bring in notes that rub while the loops overlap. Press Blend and listen for the rub.",
-      "Name the move: Same key, +1, Relative or Clash. Relative keeps every note but flips the mood (minor ↔ major); +1 changes one note and lifts the energy. Both loops use the same kind of part, so only the key changes.",
-      "−1 and Diagonal join. −1 settles the mood (down a 5th); Diagonal is +1 plus a switch to major, a lift and a brighter mood in one move. The two loops now play different parts, like two real tracks.",
-      "Name the key: from Loop A's code, find Loop B's. The energy boosts arrive: +2 (a whole step up) and +7 (a semitone up). They work as cuts on a phrase, not as long blends.",
-      "Everything, clashes included, in key-naming form. Think in moves first, then count round the wheel."],
+ camelot:{about:"The Camelot wheel numbers the keys 1–12 in steps of a fifth; A is minor, B is major. Moves that keep 6 or 7 of the 7 notes blend smoothly: same code, ±1, A↔B and the diagonal. Every example here blends Loop A into Loop B so you can hear whether the notes rub.",
+  lv:["Compatible or clash? Compatible moves keep 6 or 7 of the 7 notes (same key, ±1, relative A↔B). Clashes jump far round the wheel and bring in notes that rub while the loops overlap, so press Blend and listen for the rub.",
+      "Name the move: Same key, +1, Relative or Clash. Same key and Relative share every note: with Same key both loops settle on the same home chord, while Relative moves home to a brighter or darker chord (A↔B). +1 swaps one note for one a half step higher and lifts the energy.",
+      "−1 and Diagonal join, and the loops now play different parts, like two real tracks. −1 is the mirror of +1: one note drops a half step and the mood settles. Diagonal changes number and letter at once (+1 A→B or −1 B→A) and still shares 6 notes, so you get the step and the mood change in one move.",
+      "Name the key: from Loop A's code, find Loop B's. The energy boosts arrive: +2 (a whole step up, 5 shared notes) and +7 (a semitone up, 2 shared notes); use them as short blends or cuts on a phrase. There are no clashes at this level, so every option is a real move: count round the wheel from Loop A.",
+      "Everything, clashes included, in key-naming form. Name the move first, then count round the wheel. A +7 boost rubs in a long blend too: it sounds like the whole key lifting a semitone, while a clash lands on an unrelated key."],
   items:L=>{ const k1=cam(8,"A"); return CAM_LV[L-1].q==="compat"?[camItem("ok",k1),camItem("clash",k1)]:[...new Set(CAM_LV[L-1].moves)].map(m=>camItem(m,k1)); }},
  level:{ab:true,about:"Louder almost always sounds better, so matching levels is the first skill in mixing and mastering: every A/B comparison has to be level matched to be fair. Here the same clip plays twice at different levels.",
   lv:["4 dB apart: clearly louder. Notice how the louder one also feels closer and fuller.","2.5 dB: still obvious once you know where to listen. Compare the kick and the hats rather than the whole mix.",
-      "1.5 dB: about one small fader nudge.","1 dB: the classic just-noticeable difference.","0.5 dB: mastering territory. Trust repeated listens, not the first impression."],
+      "1.5 dB: about one small fader nudge. Pick one element, like the hats, and follow it on both plays.","1 dB: around the smallest change most people can hear on music. Play A → B several times before you answer.","0.5 dB: mastering territory, below what most people notice. Trust repeated listens over the first impression."],
   items:L=>{ const d=DIFFS[L-1]; return [{id:"demo",label:`Reference, then +${d} dB`,what:"The same clip, raised on the second play. Listen for what changes besides volume.",
     play:t=>{ playBuf(assets.groove,t,0,1.8,0.7); playBuf(assets.groove,t+2.1,0,1.8,0.7*dbLin(d)); sched("Reference",t); sched(`+${d} dB`,t+2.1); sched("",t+3.9); return 4; }}]; }},
  stereo:{about:"Panning places a mono source between the speakers by changing its left/right balance. Wear headphones with both sides on and check them first: L100 must sound only in your left ear, R100 only in your right. If they sound the same, your output is mono (a phone speaker, one earbud, Bluetooth hands-free or a mono-audio setting), and this drill can't work until that's fixed.",
   lv:["Hard left, centre or hard right. At 100 the phrase is in one ear only; at centre it sits in the middle of your head.","Half-way positions (L50, R50) join: in both ears, but leaning to one side.",
-      "Thirds of the way (33, 66). Compare with the nearest reference before you answer.","Quarters (25, 50, 75).","Steps of 20: fine placement, like balancing a real mix."],
+      "Thirds of the way (33, 66) replace the halves. Compare with the nearest reference before you answer.","Quarters (25, 50, 75). Find the side first, then decide whether the phrase sits nearer the middle or nearer the edge.","Steps of 20: fine placement, like balancing a real mix. Same routine: side first, then how far."],
   items:L=>PANS[L-1].map(p=>({id:String(p),label:panLabel(p),
     what:p===0?"Centre: equal in both ears.":Math.abs(p)===1?`Hard ${p<0?"left":"right"}: only in your ${p<0?"left":"right"} ear.`:`${Math.round(Math.abs(p)*100)}% ${p<0?"left":"right"}: in both ears, leaning ${p<0?"left":"right"}.`,
     play:t=>stereoPhrase(t,p)}))},
  dynamics:{ab:true,about:"A compressor turns the loud peaks down. Both clips are matched for average loudness, so you can't just pick the louder one: listen to the snap of the kick and snare and the space between the hits.",
-  lv:["Heavy 20:1 compression: the drums lose their snap and the loop sounds squashed and flat.","12:1: still obvious; the snare's crack is softened.","5:1: listen to the very start of each hit.","3:1: the kind of compression used on a mix bus.","2:1: subtle glue. Focus on the transients only."],
+  lv:["Heavy 20:1 compression: the drums lose their snap and the loop sounds squashed and flat.","12:1: still obvious; the snare's crack is softened.","5:1: listen to the very start of each hit.","3:1: the hits keep more of their shape, but the low threshold still squeezes them. Compare the kick's click on A and B.","2:1: the gentlest setting here. Focus only on the attack of the kick and snare."],
   items:L=>[abDemo(`Dry, then ${RATIOS[L-1]}:1`,"Same loudness. The compressed play has softer attacks and a flatter, denser feel.",assets.groove,assets.comp[L],"Dry","Compressed")]},
  saturation:{ab:true,about:"Saturation rounds off the peaks and adds harmonics. Loudness-matched, it sounds thicker, warmer, a little closer and less clean.",
   lv:["Heavy drive (×10): obvious grit on the bass and crunch on the hats.","Strong drive (×6): fuzz on the bass, hats slightly crunchy.","×3: more warmth than distortion.","×2: tape-like thickening.","×1.4: barely there; listen to the bass harmonics."],
   items:L=>[abDemo(`Clean, then drive ×${DRIVES[L-1]}`,"Same loudness. The saturated play is thicker and fuzzier, with softer peaks.",assets.groove,assets.sat[L],"Clean","Saturated")]},
- tuning:{about:"Cents are hundredths of a semitone. Hold the first pitch in your head, then decide whether the second sits above or below it. Ignore loudness and tone.",
-  lv:["60 cents: more than half a semitone, clearly out.","35 cents: a sour note in a chord.","15 cents: a singer slightly off.","10 cents: what a tuner flags.","5 cents: near the limit of what most people hear."],
+ tuning:{about:"Cents are hundredths of a semitone. Hold the first pitch in your head, then decide whether the second sits above or below it. On a deck without keylock, 1% on the pitch fader moves the pitch about 17 cents.",
+  lv:["60 cents: more than half a semitone, clearly out.","35 cents: a sour note in a chord, about 2% on a pitch fader.","15 cents: a singer slightly off.","10 cents: close to the smallest step many listeners can hear. Use Slow and hum the first note.","5 cents: near the limit of trained ears. Expect some guesses and trust repeated listens."],
   items:L=>{ const c=CENTS[L-1], f=262; return [1,-1].map(dir=>({id:String(dir),label:dir>0?`Higher (+${c} cents)`:`Lower (−${c} cents)`,what:dir>0?"The second note is sharp: it sits above the first.":"The second note is flat: it sits below the first.",
     play:t=>{ note(f,t,1.1,0.3); note(f*Math.pow(2,dir*c/1200),t+1.3,1.2,0.3); return 2.6; }})); }},
  reverb:{about:"RT60 is how long a reverb tail takes to fade away (by 60 dB). Listen after the chord stab and the pluck: how long does the space keep ringing?",
-  lv:["Dry, a small room (0.6 s) or a long hall (2.5 s).","Dry, 0.5 s, 1.5 s or 3 s: count the tail in your head.","0.3 to 3 s with no dry option.","Five decays between 0.2 and 3.5 s.","Six close decays; compare each with the dry reference."],
+  lv:["Dry, a small room (0.6 s) or a big hall (2.5 s). Listen for how long the stab keeps ringing after it stops.","Dry, 0.5 s, 1.5 s or 3 s. Count beats while the tail rings: at 120 BPM one beat is half a second.","0.3 to 3 s with no dry option, so compare every play with Dry ref. The shortest tails sound like a little thickness around the stab more than an echo.","Five decays between 0.2 and 3.5 s. Decide short (under 1 s) or long first, then count.","Six close decays, each about 1.5 to 2 times the one before. Decide short or long first, then count against the beat and check with Dry ref."],
   items:L=>DECAYS[L-1].map(d=>({id:String(d),label:d===0?"Dry":d+" s",what:d===0?"No reverb: the stab and pluck stop dead.":`${d<0.7?"A small room":d<1.6?"A hall":"A big hall or cathedral"}: the tail rings for about ${d} s.`,
     play:t=>{ const s=ctx.createBufferSource(); s.buffer=d?assets.rev[d]:assets.hit; s.connect(bus); s.start(t); return Math.min(4.5,s.buffer.duration); }}))}
 };
