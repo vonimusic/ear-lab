@@ -1,0 +1,1237 @@
+<title>Ear Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: a mixing-desk console. Wide left channel = today's session strip; right rack = meters (progress) and the frequency map. */
+:root{
+  --bg:#E8ECF0; --panel:#FFFFFF; --panel-2:#F3F5F8; --ink:#121A23; --ink-2:#4F5C6A; --line:#D2D9E1;
+  --accent:#2A54E4; --accent-ink:#FFFFFF; --accent-soft:#E3E9FC; --meter:#C97A12; --meter-soft:#F8EBD6;
+  --good:#1D7F53; --good-bg:#E1F3EA; --bad:#BF3B33; --bad-bg:#FAE6E4; --cell0:#DCE2E8;
+  --f-display:"Archivo","Arial Narrow",system-ui,sans-serif;
+  --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,"Cascadia Mono",Consolas,monospace;
+  --r:10px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0E1318; --panel:#161D25; --panel-2:#1C2530; --ink:#E4EBF1; --ink-2:#96A4B3; --line:#2A3542;
+  --accent:#819EFF; --accent-ink:#0E1318; --accent-soft:#1F2B4A; --meter:#F0AE4A; --meter-soft:#3A2C14;
+  --good:#4CC38A; --good-bg:#15302A; --bad:#F2766C; --bad-bg:#3A1F20; --cell0:#222C37; color-scheme:dark }}
+:root[data-theme="dark"]{
+  --bg:#0E1318; --panel:#161D25; --panel-2:#1C2530; --ink:#E4EBF1; --ink-2:#96A4B3; --line:#2A3542;
+  --accent:#819EFF; --accent-ink:#0E1318; --accent-soft:#1F2B4A; --meter:#F0AE4A; --meter-soft:#3A2C14;
+  --good:#4CC38A; --good-bg:#15302A; --bad:#F2766C; --bad-bg:#3A1F20; --cell0:#222C37; color-scheme:dark }
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 48px}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:22px}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;letter-spacing:-.01em}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.eyebrow{font-family:var(--f-mono);font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2)}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* header */
+header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px}
+.brand h1{font-size:clamp(34px,6vw,54px);font-weight:800;font-stretch:125%;line-height:.95}
+.brand h1 span{color:var(--accent)}
+.brand p{margin:8px 0 0;color:var(--ink-2);max-width:56ch}
+.today{display:flex;gap:18px;align-items:flex-end}
+.stat{display:flex;flex-direction:column;align-items:flex-end}
+.stat b{font-family:var(--f-display);font-stretch:112%;font-size:30px;line-height:1}
+.stat small{color:var(--ink-2);font-size:12px}
+
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:22px;align-items:start}
+@media (max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:22px}
+.side{display:flex;flex-direction:column;gap:22px;min-width:0}
+
+/* plan */
+.planhead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:flex-end;margin-bottom:16px}
+.planhead h2{font-size:26px;font-stretch:112%;font-weight:700}
+.minbar{height:6px;border-radius:3px;background:var(--cell0);overflow:hidden;margin:6px 0 18px}
+.minbar i{display:block;height:100%;background:var(--meter);width:0;transition:width .4s}
+.blocks{display:flex;flex-direction:column;border-top:1px solid var(--line)}
+.blk{display:grid;grid-template-columns:34px minmax(0,1fr) auto auto;gap:14px;align-items:center;padding:14px 4px;border-bottom:1px solid var(--line);background:none;border-left:0;border-right:0;border-top:0;text-align:left;width:100%}
+.blk:hover{background:var(--panel-2)}
+.blk .no{font-family:var(--f-mono);color:var(--ink-2);font-size:13px}
+.blk .nm{font-weight:600}
+.blk .ds{color:var(--ink-2);font-size:13px}
+.blk .meta{font-family:var(--f-mono);font-size:12.5px;color:var(--ink-2);text-align:right;white-space:nowrap}
+.blk .st{min-width:76px;text-align:right;font-family:var(--f-mono);font-size:13px}
+.blk.done .st{color:var(--good)}
+.blk.studio .nm::after{content:"studio";margin-left:8px;font-family:var(--f-mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--meter);border:1px solid var(--meter);border-radius:4px;padding:1px 5px;vertical-align:2px}
+@media (max-width:560px){.blk{grid-template-columns:26px minmax(0,1fr) auto}.blk .meta{display:none}}
+.pips{display:inline-flex;gap:3px;vertical-align:middle}
+.pips i{width:8px;height:8px;border-radius:2px;background:var(--cell0)}
+.pips i.on{background:var(--accent)}
+
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{border:1px solid var(--line);background:var(--panel-2);border-radius:8px;padding:9px 15px;font-weight:500}
+.btn:hover{border-color:var(--ink-2)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+.btn.primary:hover{filter:brightness(1.07)}
+.btn.ghost{background:none}
+.btn[disabled]{opacity:.45;cursor:default}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:none;padding:6px 11px;font-size:13px;color:var(--ink-2)}
+.seg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--ink);font-weight:600}
+.note{font-size:13px;color:var(--ink-2)}
+.opts{display:flex;flex-wrap:wrap;gap:18px;align-items:center;justify-content:space-between;margin-top:18px}
+
+/* drill */
+.dtop{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:baseline;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:18px}
+.dtop h2{font-size:24px;font-stretch:112%}
+.chip{font-family:var(--f-mono);font-size:12px;border-radius:5px;padding:2px 7px;background:var(--accent-soft);color:var(--ink)}
+.chip.m{background:var(--meter-soft)}
+.dstats{display:flex;gap:16px;font-family:var(--f-mono);font-size:13px;color:var(--ink-2)}
+.dstats b{color:var(--ink);font-weight:500}
+.tip{font-size:13.5px;color:var(--ink-2);background:var(--panel-2);border-radius:8px;padding:10px 13px;margin-bottom:16px;max-width:75ch}
+.prompt{font-size:19px;font-weight:500;margin:0 0 16px;max-width:60ch}
+.sounds{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:8px}
+.snd{display:inline-flex;align-items:center;gap:9px;border:1px solid var(--accent);color:var(--accent);background:none;border-radius:999px;padding:9px 17px;font-weight:600}
+.snd:first-child{background:var(--accent);color:var(--accent-ink)}
+.snd svg{width:12px;height:12px;fill:currentColor}
+.snd.live{box-shadow:0 0 0 3px var(--accent-soft)}
+.status{font-family:var(--f-mono);font-size:12.5px;color:var(--meter);min-height:20px;margin-bottom:14px}
+.choices{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}
+.ch{border:1px solid var(--line);background:var(--panel-2);border-radius:8px;padding:12px 10px;text-align:center;display:flex;flex-direction:column;gap:2px;align-items:center;position:relative}
+.ch:hover:not([disabled]){border-color:var(--accent)}
+.ch b{font-family:var(--f-display);font-stretch:112%;font-size:18px;font-weight:700}
+.ch small{font-size:11.5px;color:var(--ink-2)}
+.ch kbd{position:absolute;top:4px;left:6px;font-family:var(--f-mono);font-size:10px;color:var(--ink-2)}
+.ch.right{background:var(--good-bg);border-color:var(--good)}
+.ch.wrong{background:var(--bad-bg);border-color:var(--bad)}
+.ch[disabled]{cursor:default}
+/* frequency strip: equal width = equal octaves on a log axis */
+/* lessons */
+.lesson{display:flex;flex-direction:column;gap:14px}
+.lesson h2{font-size:24px;font-stretch:112%}
+.lsabout{max-width:70ch;margin:0}
+.lsfocus{background:var(--accent-soft);border-radius:8px;padding:11px 14px;max-width:80ch}
+.lsfocus p{margin:4px 0 0}
+.exgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.ex{display:flex;gap:10px;align-items:flex-start;text-align:left;border:1px solid var(--line);background:var(--panel-2);border-radius:8px;padding:10px 12px}
+.ex:hover{border-color:var(--accent)}
+.ex svg{width:12px;height:12px;fill:var(--accent);margin-top:6px;flex:none}
+.ex span{min-width:0}
+.ex b{font-family:var(--f-display);font-stretch:112%;font-size:16px}
+.ex em{font-style:normal;font-family:var(--f-mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--meter);border:1px solid var(--meter);border-radius:4px;padding:0 4px;margin-left:8px;vertical-align:2px}
+.ex small{display:block;color:var(--ink-2);font-size:12.5px;margin-top:2px;line-height:1.4}
+.review{width:100%;display:flex;flex-direction:column;gap:12px;border-top:1px solid var(--line);padding-top:14px}
+.review h3{font-size:19px;font-stretch:112%}
+.rvcard{border:1px solid var(--line);border-radius:8px;padding:12px 14px;background:var(--panel-2)}
+.rvhead{font-size:15px}
+/* EQ graph picker */
+.eqwrap{background:var(--panel-2);border:1px solid var(--line);border-radius:8px;padding:10px 8px 8px}
+svg.eq{display:block;width:100%;height:auto;font-family:var(--f-mono);user-select:none;-webkit-user-select:none}
+.eqgl{stroke:var(--line);stroke-width:1}
+.eqgl.z{stroke:var(--ink-2);stroke-width:1.5}
+.eqgl.v{stroke-dasharray:2 5}
+.eqdb,.eqside{fill:var(--ink-2);font-size:16px;letter-spacing:.06em}
+.eqf{fill:var(--ink);font-size:24px;font-weight:500}
+.eqk{fill:var(--ink-2);font-size:15px}
+.eqhit{fill:var(--accent);fill-opacity:0;cursor:pointer}
+.eqb:hover .eqhit{fill-opacity:.08}
+.eqb:focus{outline:none}
+.eqb:focus-visible .eqhit{fill-opacity:.08;stroke:var(--accent);stroke-width:2}
+.pv{fill:none;stroke:var(--accent);stroke-width:3.5;opacity:0;pointer-events:none;transition:opacity .12s}
+.eqb:hover .pv,.eqb:focus-visible .pv{opacity:.9}
+.nd{fill:var(--panel);stroke:var(--accent);stroke-width:2.5;pointer-events:none}
+.eqb:hover .nd,.eqb:focus-visible .nd{fill:var(--accent)}
+svg.eq.done .eqhit{cursor:default;fill-opacity:0}
+svg.eq.done .pv{opacity:0}
+svg.eq.done .eqb .nd{opacity:.35}
+svg.eq.done .eqb.right .nd{fill:var(--good);stroke:var(--good);opacity:1}
+svg.eq.done .eqb.wrong .nd{fill:var(--bad);stroke:var(--bad);opacity:1}
+.eqc{fill:none;stroke-width:4;pointer-events:none}
+.eqc.right{stroke:var(--good)}
+.eqc.wrong{stroke:var(--bad);stroke-dasharray:10 7}
+.eqa{stroke:none;pointer-events:none;opacity:.14}
+.eqa.right{fill:var(--good)}
+.eqa.wrong{fill:var(--bad);opacity:.08}
+.eqinfo{font-size:13px;color:var(--ink-2);min-height:20px;padding:6px 6px 0}
+.fstrip{overflow-x:auto}
+.fgrid{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(64px,1fr);gap:6px;min-width:min-content}
+.fgrid .ch{padding:10px 4px}
+.fgrid .ch b{font-size:16px}
+.fpm{display:grid;grid-template-columns:52px minmax(0,1fr);gap:6px 8px;align-items:center}
+.fpm .lab{font-family:var(--f-mono);font-size:11.5px;color:var(--ink-2);text-transform:uppercase;letter-spacing:.08em}
+.ruler{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(64px,1fr);gap:6px;font-family:var(--f-mono);font-size:10.5px;color:var(--ink-2);margin-top:4px}
+.ruler span{text-align:center;border-top:1px solid var(--line);padding-top:3px}
+.fb{min-height:48px;margin-top:16px;padding:11px 14px;border-radius:8px;font-size:14.5px}
+.fb.ok{background:var(--good-bg);color:var(--ink)}
+.fb.no{background:var(--bad-bg);color:var(--ink)}
+.fb b{font-weight:600}
+.dact{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-top:16px}
+.rv{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;margin:10px 0 0;font-size:14px}
+.rv dt{font-family:var(--f-mono);font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-2);padding-top:3px}
+.rv dd{margin:0;min-width:0}
+@media (max-width:560px){.rv{grid-template-columns:minmax(0,1fr);gap:2px}.rv dd{margin-bottom:8px}}
+.rvs{margin:12px 0 0}
+.snd.sm{padding:6px 13px;font-size:13.5px}
+.bdwrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px;width:100%;border-top:1px solid var(--line);padding-top:14px}
+.bd{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.bd span{font-family:var(--f-mono);font-size:12.5px;padding:3px 8px;border-radius:5px;background:var(--panel-2)}
+.bd span b{font-family:var(--f-body);font-weight:600}
+.bd span.lo{background:var(--bad-bg)}
+.bd span.hi{background:var(--good-bg)}
+.mix{list-style:none;padding:0;margin:6px 0 0;display:flex;flex-direction:column;gap:4px;font-size:14px}
+.keys{font-size:12px;color:var(--ink-2)}
+.keys kbd{font-family:var(--f-mono);border:1px solid var(--line);border-radius:4px;padding:0 5px;font-size:11px}
+
+/* result */
+.big{font-family:var(--f-display);font-stretch:125%;font-weight:800;font-size:64px;line-height:1}
+.result{display:flex;flex-direction:column;gap:14px;align-items:flex-start}
+.lvmsg{font-family:var(--f-mono);font-size:14px;padding:6px 10px;border-radius:6px;background:var(--panel-2)}
+.lvmsg.up{background:var(--good-bg)}
+.lvmsg.down{background:var(--meter-soft)}
+
+/* side */
+.side h3{font-size:17px;font-stretch:112%;margin-bottom:12px}
+.streak{display:flex;gap:22px;margin-bottom:16px}
+.streak div b{display:block;font-family:var(--f-display);font-stretch:125%;font-weight:800;font-size:34px;line-height:1}
+.streak div small{color:var(--ink-2);font-size:12px}
+.heat{display:grid;grid-template-rows:repeat(7,13px);grid-auto-flow:column;grid-auto-columns:13px;gap:3px;overflow-x:auto}
+.heat i{border-radius:3px;background:var(--cell0)}
+.heat i.l1{background:color-mix(in srgb,var(--accent) 35%,var(--cell0))}
+.heat i.l2{background:color-mix(in srgb,var(--accent) 65%,var(--cell0))}
+.heat i.l3{background:var(--accent)}
+.heat i.today{outline:1.5px solid var(--meter);outline-offset:1px}
+.heat i.pad{background:none}
+.lv{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px 12px;font-size:13.5px;align-items:center;margin-top:6px}
+.lv .acc{font-family:var(--f-mono);font-size:12px;color:var(--ink-2);text-align:right;min-width:38px}
+.sep{height:1px;background:var(--line);margin:16px 0}
+table.fmap{width:100%;border-collapse:collapse;font-size:13px}
+.fmap td{padding:6px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.fmap td:first-child{font-family:var(--f-mono);width:62px;color:var(--meter);font-weight:500}
+.fmap td:last-child{color:var(--ink-2)}
+.fmap tr:last-child td{border-bottom:0}
+.fmap.cw td:first-child{width:28px}
+.fmap.cw td{color:var(--ink-2)}
+.fmap.cw b{font-family:var(--f-mono);font-weight:500;color:var(--ink);margin-right:6px}
+.store{font-size:12px;color:var(--ink-2);margin-top:12px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <div class="eyebrow" id="dateline">Daily session</div>
+      <h1>Ear <span>Lab</span></h1>
+      <p>Twenty-five minutes a day for the ears that write, mix and master. New challenges every morning; each skill climbs five levels as your accuracy holds.</p>
+    </div>
+    <div class="today">
+      <div class="stat"><b class="mono" id="hdrStreak">0</b><small>day streak</small></div>
+      <div class="stat"><b class="mono" id="hdrMin">0:00</b><small>of 25:00 today</small></div>
+    </div>
+  </header>
+
+  <div class="grid">
+    <main class="panel" id="stage" aria-live="polite"></main>
+    <aside class="side">
+      <section class="panel" id="progress"></section>
+      <section class="panel">
+        <h3>Frequency map</h3>
+        <table class="fmap" id="fmap"></table>
+        <div class="sep"></div>
+        <h3>Camelot wheel</h3>
+        <table class="fmap cw" id="cwheel"></table>
+        <p class="note" style="margin:10px 0 0">Blends: same code, ±1, A↔B, diagonal (+1 A→B, −1 B→A). Energy boosts: +2 (a tone up), +7 (a semitone up); cut rather than layer.</p>
+        <div class="sep"></div>
+        <h3>How it adapts</h3>
+        <p class="note" style="margin:0">Levels 1 and 2 are gentle: 75% moves you up, and level 2 only steps back under 40%. From level 3, finish a block with 85% or better (80% for Harmonic mixing) to move up; under 50% steps back one. Each new level opens with a short lesson, and a block that misses the mark ends with a review of your mix-ups. Levels change answer sets, step sizes (dB, cents, Q) and source material. Use headphones for stereo, reverb and the 31 Hz / 16 kHz bands.</p>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+/* ---------- utilities ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const keyOf = d => d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const NOW = new Date(); const DATE = keyOf(NOW);
+function hashStr(s){let h=1779033703^s.length;for(let i=0;i<s.length;i++){h=Math.imul(h^s.charCodeAt(i),3432918353);h=h<<13|h>>>19}h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);return (h^h>>>16)>>>0}
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const pick = (r,a) => a[Math.floor(r()*a.length)];
+const m2f = m => 440*Math.pow(2,(m-69)/12);
+const dbLin = d => Math.pow(10,d/20);
+const fmtT = ms => { const s=Math.max(0,Math.round(ms/1000)); return Math.floor(s/60)+":"+String(s%60).padStart(2,"0"); };
+const fmtF = f => f>=1000 ? (f/1000)+"k" : String(f);
+const PLAY = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1l9 5-9 5z"/></svg>';
+const NOTE_NAMES=["C","C♯","D","E♭","E","F","F♯","G","A♭","A","B♭","B"];
+const ROOT_NAME=["C","D♭","D","E♭","E","F","F♯","G","A♭","A","B♭","B"];
+const LET="CDEFGAB", LPC=[0,2,4,5,7,9,11], ACC={"-2":"𝄫","-1":"♭","0":"","1":"♯","2":"𝄪"};
+/* spell the note `semis` above a named root, on the letter `steps` letters above it (so E major's 3rd is G♯, not A♭) */
+function spell(rootName,semis,steps){ const L=LET.indexOf(rootName[0]), acc=rootName.includes("♯")?1:rootName.includes("♭")?-1:0;
+  const pc=((LPC[L]+acc+semis)%12+12)%12, L2=(L+steps)%7; let a=((pc-LPC[L2])%12+12)%12; if(a>6)a-=12; return LET[L2]+(ACC[a]||""); }
+const ivLong=s=>s===0?"unison":IV[s]?IV[s][1]:s+" semitones";
+const WEEKDAY=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+
+/* ---------- audio engine ---------- */
+let ctx=null, master=null, bus=null, eq=null, assets=null, assetsP=null, statusTimers=[];
+function ensureCtx(){
+  if(!ctx){
+    ctx = new (window.AudioContext||window.webkitAudioContext)();
+    master = ctx.createGain(); master.gain.value = 0.8; master.connect(ctx.destination);
+    assetsP = buildAssets();
+  }
+  if(ctx.state==="suspended") ctx.resume();
+  return assetsP;
+}
+function stopAll(){
+  statusTimers.forEach(clearTimeout); statusTimers=[];
+  if(bus){ const b=bus; try{ b.gain.setTargetAtTime(0,ctx.currentTime,0.015);}catch(e){} setTimeout(()=>{try{b.disconnect()}catch(e){}},250); bus=null; }
+  if(eq){ clearTimeout(eq.timer); eq=null; }
+  setStatus(""); markLive(null);
+}
+function start(){ ensureCtx(); stopAll(); bus=ctx.createGain(); bus.connect(master); return ctx.currentTime+0.06; }
+/* timbres: harmonic amplitudes, attack, time to reach the sustain level, sustain, lowpass as a multiple of f0, gain trim, partial detune (cents) */
+const TIMBRE={
+  keys: {h:[1,.55,.3,.18,.1,.06], a:0.008,d:0.25,s:0.45,lp:9, g:1},
+  pad:  {h:[1,.45,.28,.16,.1,.06],a:0.14, d:0.6, s:0.8, lp:5, g:0.85,det:6},
+  pluck:{h:[1,.7,.42,.26,.15,.08],a:0.004,d:0.14,s:0.16,lp:12,g:1.1},
+  organ:{h:[1,.5,0,.35,0,.18],    a:0.02, d:0.1, s:0.9, lp:8, g:0.7}};
+const TIM_NAME={keys:"keys",pad:"soft pad",pluck:"pluck",organ:"organ"};
+function note(freq, when, dur, vol, dest, tim){
+  dest = dest||bus; const T=TIMBRE[tim]||TIMBRE.keys; vol*=T.g;
+  const env=ctx.createGain(), lp=ctx.createBiquadFilter();
+  lp.type="lowpass"; lp.frequency.value=Math.min(9000,freq*T.lp); lp.Q.value=0.3;
+  const a=Math.min(T.a,dur*0.3), d=Math.max(a+0.01,Math.min(T.d,dur*0.7));
+  env.gain.setValueAtTime(0.0001,when);
+  env.gain.exponentialRampToValueAtTime(vol,when+a);
+  env.gain.exponentialRampToValueAtTime(vol*T.s,when+d);
+  env.gain.exponentialRampToValueAtTime(0.0001,when+dur);
+  lp.connect(env); env.connect(dest);
+  T.h.forEach((amp,i)=>{ if(!amp) return;
+    const o=ctx.createOscillator(), g=ctx.createGain();
+    o.frequency.value=freq*(i+1); if(T.det) o.detune.value=i%2?T.det:-T.det; g.gain.value=amp*0.5; o.connect(g); g.connect(lp);
+    o.start(when); o.stop(when+dur+0.05);
+  });
+}
+/* a short, bright noise click: high-frequency transients are what the ear uses most to place a sound left or right */
+let clickBuf=null;
+function click(when,dest,vol){
+  if(!clickBuf){ const n=Math.floor(ctx.sampleRate*0.06); clickBuf=ctx.createBuffer(1,n,ctx.sampleRate); const d=clickBuf.getChannelData(0); for(let i=0;i<n;i++) d[i]=(Math.random()*2-1)*Math.exp(-i/(ctx.sampleRate*0.012)); }
+  const s=ctx.createBufferSource(), hp=ctx.createBiquadFilter(), g=ctx.createGain();
+  s.buffer=clickBuf; hp.type="highpass"; hp.frequency.value=2500; g.gain.value=vol==null?0.35:vol;
+  s.connect(hp); hp.connect(g); g.connect(dest||bus); s.start(when);
+}
+/* stereo drill source: a 4-note phrase with a click on each note, through one panner */
+function stereoPhrase(t,pan,fig,tim){
+  const sp=ctx.createStereoPanner(); sp.pan.value=pan; sp.connect(bus);
+  (fig||[64,68,71,76]).forEach((m,i)=>{ note(m2f(m),t+i*0.24,0.45,0.3,sp,tim||"pluck"); click(t+i*0.24,sp); });
+  return 4*0.24+0.45;
+}
+function chord(midis, when, dur, spread, tim){
+  const v=0.3/Math.sqrt(midis.length);
+  midis.forEach((m,i)=>note(m2f(m), when+(spread||0)*i, dur, v, null, tim));
+}
+function playBuf(buf, when, offset, dur, gain, dest){
+  const s=ctx.createBufferSource(), g=ctx.createGain();
+  s.buffer=buf; s.connect(g); g.connect(dest||bus);
+  const end=when+dur;
+  g.gain.setValueAtTime(0,when); g.gain.linearRampToValueAtTime(gain,when+0.01);
+  g.gain.setValueAtTime(gain,end-0.02); g.gain.linearRampToValueAtTime(0,end);
+  s.start(when,offset,dur); s.stop(end+0.02);
+  return s;
+}
+function setStatus(t){ const el=$("#status"); if(el) el.textContent=t; }
+function sched(text, atCtxTime){ const ms=Math.max(0,(atCtxTime-ctx.currentTime)*1000); statusTimers.push(setTimeout(()=>setStatus(text),ms)); }
+function markLive(id){ document.querySelectorAll(".snd").forEach(b=>b.classList.toggle("live", b.dataset.id===id && id!==null)); }
+
+/* sample assets: a 2-bar groove, a 2-bar keys bed, a stab + pluck for reverb */
+function rms(buf){ let s=0,n=0; for(let c=0;c<buf.numberOfChannels;c++){const d=buf.getChannelData(c); for(let i=0;i<d.length;i++){s+=d[i]*d[i];n++;}} return Math.sqrt(s/n); }
+function peak(buf){ let p=0; for(let c=0;c<buf.numberOfChannels;c++){const d=buf.getChannelData(c); for(let i=0;i<d.length;i++){const a=Math.abs(d[i]); if(a>p)p=a;}} return p; }
+function scaleBuf(buf,k){ for(let c=0;c<buf.numberOfChannels;c++){const d=buf.getChannelData(c); for(let i=0;i<d.length;i++) d[i]*=k;} }
+/* keys bed for the EQ drill: sub + bass, a wide pad and a bright arpeggio, so every band from 63 Hz to 8 kHz has musical content */
+async function renderKeys(sr){
+  const len=4, oc=new OfflineAudioContext(2,sr*len,sr);
+  const out=oc.createGain(); out.gain.value=0.9; out.connect(oc.destination);
+  const osc=(type,t,m,dur,vol,lpF,pan,det,pluck)=>{ const o=oc.createOscillator(), fl=oc.createBiquadFilter(), g=oc.createGain(), p=oc.createStereoPanner();
+    o.type=type; o.frequency.value=m2f(m); o.detune.value=det||0; fl.type="lowpass"; fl.Q.value=0.7; p.pan.value=pan||0;
+    if(pluck){ fl.frequency.setValueAtTime(lpF,t); fl.frequency.exponentialRampToValueAtTime(lpF*0.3,t+dur);
+      g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(vol,t+0.004); g.gain.exponentialRampToValueAtTime(0.0001,t+dur); }
+    else { fl.frequency.value=lpF; g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(vol,t+0.06); g.gain.setValueAtTime(vol,t+dur-0.08); g.gain.linearRampToValueAtTime(0.0001,t+dur); }
+    o.connect(fl); fl.connect(g); g.connect(p); p.connect(out); o.start(t); o.stop(t+dur+0.02); };
+  const B=0.5; // 120 bpm
+  const bars=[{bass:45,pad:[57,60,64,67,72],arp:[69,72,76,81]},{bass:41,pad:[53,57,60,64,69],arp:[69,72,77,81]}]; // Am7 → Fmaj7
+  bars.forEach((c,bar)=>{ const t0=bar*2;
+    osc("sine",t0,c.bass-12,2,0.32,400);
+    for(let b=0;b<4;b++) osc("sawtooth",t0+b*B,c.bass,B*0.9,0.16,900);
+    c.pad.forEach((m,i)=>[-7,7].forEach((det,k)=>osc("sawtooth",t0,m,2,0.022,5000,k?0.5:-0.5,det)));
+    [0,1,2,3,2,1,2,3].forEach((j,i)=>osc("sawtooth",t0+i*B/2,c.arp[j],0.24,0.07,9000,i%2?0.3:-0.3,0,true));
+  });
+  const buf=await oc.startRendering(); scaleBuf(buf,0.7/peak(buf)); return buf;
+}
+async function renderGroove(sr){
+  const len=4, oc=new OfflineAudioContext(2,sr*len,sr);
+  const nb=oc.createBuffer(1,sr,sr); { const d=nb.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1; }
+  const out=oc.createGain(); out.gain.value=0.9; out.connect(oc.destination);
+  const noise=(t,dur,type,f,q,vol,pan)=>{ const s=oc.createBufferSource(); s.buffer=nb; const fl=oc.createBiquadFilter(); fl.type=type; fl.frequency.value=f; fl.Q.value=q; const g=oc.createGain(); const p=oc.createStereoPanner(); p.pan.value=pan||0;
+    g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(0.0001,t+dur); s.connect(fl); fl.connect(g); g.connect(p); p.connect(out); s.start(t,Math.random()*0.5,dur+0.05); };
+  const kick=t=>{ const o=oc.createOscillator(), g=oc.createGain(); o.frequency.setValueAtTime(150,t); o.frequency.exponentialRampToValueAtTime(43,t+0.11); g.gain.setValueAtTime(1.0,t); g.gain.exponentialRampToValueAtTime(0.0001,t+0.42); o.connect(g); g.connect(out); o.start(t); o.stop(t+0.45);
+    noise(t,0.012,"highpass",3000,0.7,0.25); };
+  const snare=t=>{ noise(t,0.2,"bandpass",1900,0.8,0.9); const o=oc.createOscillator(), g=oc.createGain(); o.type="triangle"; o.frequency.value=188; g.gain.setValueAtTime(0.5,t); g.gain.exponentialRampToValueAtTime(0.0001,t+0.09); o.connect(g); g.connect(out); o.start(t); o.stop(t+0.1); };
+  const hat=(t,v)=>noise(t,0.045,"highpass",7500,0.7,v,0.25);
+  const bass=(t,f,dur)=>{ const o=oc.createOscillator(), fl=oc.createBiquadFilter(), g=oc.createGain(); o.type="sawtooth"; o.frequency.value=f; fl.type="lowpass"; fl.Q.value=5; fl.frequency.setValueAtTime(1400,t); fl.frequency.exponentialRampToValueAtTime(220,t+0.2);
+    g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.34,t+0.006); g.gain.exponentialRampToValueAtTime(0.0001,t+dur); o.connect(fl); fl.connect(g); g.connect(out); o.start(t); o.stop(t+dur+0.02); };
+  const pad=(t,midis,dur)=>{ midis.forEach((m,i)=>{ [-6,6].forEach((det,k)=>{ const o=oc.createOscillator(), fl=oc.createBiquadFilter(), g=oc.createGain(), p=oc.createStereoPanner(); o.type="sawtooth"; o.frequency.value=m2f(m); o.detune.value=det; fl.type="lowpass"; fl.frequency.value=2600; p.pan.value=k?0.55:-0.55;
+      g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(0.028,t+0.08); g.gain.setValueAtTime(0.028,t+dur-0.1); g.gain.linearRampToValueAtTime(0.0001,t+dur); o.connect(fl); fl.connect(g); g.connect(p); p.connect(out); o.start(t); o.stop(t+dur+0.02); }); }); };
+  const B=0.5; // 120 bpm
+  for(let bar=0;bar<2;bar++){ const t0=bar*2;
+    for(let b=0;b<4;b++){ kick(t0+b*B); if(b%2===1) snare(t0+b*B); hat(t0+b*B,0.12); hat(t0+b*B+B/2,0.26); }
+    [0,0.75,1.5,2,2.75,3.5].forEach((p,i)=>bass(t0+p*B, i===5?55:110, i===5?0.4:0.22)); // dotted grid, root pedal, octave drop
+    pad(t0, bar===0?[57,60,64,67]:[53,57,60,64], 2);
+  }
+  const buf=await oc.startRendering(); scaleBuf(buf,0.7/peak(buf)); return buf;
+}
+async function renderHit(sr){
+  const oc=new OfflineAudioContext(2,sr*4,sr);
+  [57,60,64,67].forEach(m=>{ const o=oc.createOscillator(), lp=oc.createBiquadFilter(), gg=oc.createGain(); o.type="sawtooth"; o.frequency.value=m2f(m); lp.type="lowpass"; lp.frequency.setValueAtTime(3500,0.05); lp.frequency.exponentialRampToValueAtTime(900,0.3);
+    gg.gain.setValueAtTime(0.0001,0.05); gg.gain.exponentialRampToValueAtTime(0.2,0.056); gg.gain.exponentialRampToValueAtTime(0.0001,0.32); o.connect(lp); lp.connect(gg); gg.connect(oc.destination); o.start(0.05); o.stop(0.35); }); // short Am7 stab
+  [69,76,81].forEach(m=>{ const o=oc.createOscillator(), lp=oc.createBiquadFilter(), gg=oc.createGain(); o.type="sawtooth"; o.frequency.value=m2f(m); lp.type="lowpass"; lp.frequency.value=3000;
+    gg.gain.setValueAtTime(0.0001,2.0); gg.gain.exponentialRampToValueAtTime(0.18,2.006); gg.gain.exponentialRampToValueAtTime(0.0001,2.3); o.connect(lp); lp.connect(gg); gg.connect(oc.destination); o.start(2.0); o.stop(2.35); });
+  const buf=await oc.startRendering(); scaleBuf(buf,0.75/peak(buf)); return buf;
+}
+async function buildAssets(){
+  const sr=ctx.sampleRate;
+  const [groove,keys,hit]=await Promise.all([renderGroove(sr),renderKeys(sr),renderHit(sr)]);
+  scaleBuf(keys, rms(groove)/rms(keys));   // same loudness as the groove, so switching EQ source doesn't jump in level
+  assets={groove, keys, hit, comp:{}, sat:{}, ir:{}, rev:{}};
+  return assets;
+}
+async function compBuf(L){
+  if(assets.comp[L]) return assets.comp[L];
+  const src=assets.groove, oc=new OfflineAudioContext(2,src.length,src.sampleRate);
+  const s=oc.createBufferSource(); s.buffer=src; const c=oc.createDynamicsCompressor();
+  c.threshold.value=-30; c.knee.value=2; c.ratio.value=RATIOS[L-1]; c.attack.value=0.002; c.release.value=0.09;
+  s.connect(c); c.connect(oc.destination); s.start();
+  const out=await oc.startRendering(); scaleBuf(out, rms(src)/rms(out));
+  return assets.comp[L]=out;
+}
+function satBuf(L){
+  if(assets.sat[L]) return assets.sat[L];
+  const src=assets.groove, k=DRIVES[L-1], out=ctx.createBuffer(2,src.length,src.sampleRate), n=Math.tanh(k);
+  for(let c=0;c<2;c++){ const a=src.getChannelData(c), b=out.getChannelData(c); for(let i=0;i<a.length;i++){ const x=a[i]+0.04*a[i]*a[i]; b[i]=Math.tanh(k*x)/n; } }
+  scaleBuf(out, rms(src)/rms(out));
+  return assets.sat[L]=out;
+}
+function irBuf(dec){
+  if(assets.ir[dec]) return assets.ir[dec];
+  const sr=ctx.sampleRate, len=Math.floor(sr*(dec*1.3+0.05)), b=ctx.createBuffer(2,len,sr), pre=Math.floor(sr*0.012);
+  for(let c=0;c<2;c++){ const d=b.getChannelData(c); let y=0;
+    for(let i=pre;i<len;i++){ const t=(i-pre)/sr, x=(Math.random()*2-1)*Math.exp(-6.9*t/dec);
+      /* one-pole lowpass that closes from 6 kHz to 2 kHz over the tail: a warm room instead of hiss */
+      const fc=2000+4000*Math.exp(-3*t/dec); y+=(1-Math.exp(-2*Math.PI*fc/sr))*(x-y); d[i]=y; } }
+  scaleBuf(b, 0.35/Math.sqrt(dec));
+  return assets.ir[dec]=b;
+}
+/* stab + pluck with its reverb, pre-mixed. The wet level is trimmed so the mix never clips; the dry part is untouched. */
+async function revBuf(dec){
+  if(!dec) return assets.hit;
+  if(assets.rev[dec]) return assets.rev[dec];
+  const hit=assets.hit, ir=irBuf(dec), sr=hit.sampleRate, len=hit.length+ir.length;
+  const oc=new OfflineAudioContext(2,len,sr), s=oc.createBufferSource(), cv=oc.createConvolver();
+  cv.normalize=false; cv.buffer=ir; s.buffer=hit; s.connect(cv); cv.connect(oc.destination); s.start(0);
+  const wet=await oc.startRendering(), out=ctx.createBuffer(2,len,sr);
+  let w=0.9;
+  for(let pass=0;pass<3;pass++){ let p=0;
+    for(let c=0;c<2;c++){ const a=hit.getChannelData(c), b=wet.getChannelData(c); for(let i=0;i<len;i++){ const x=Math.abs((i<a.length?a[i]:0)+w*b[i]); if(x>p) p=x; } }
+    if(p<=0.95) break; w*=0.93/p; }
+  for(let c=0;c<2;c++){ const a=hit.getChannelData(c), b=wet.getChannelData(c), o=out.getChannelData(c); for(let i=0;i<len;i++) o[i]=(i<a.length?a[i]:0)+w*b[i]; }
+  return assets.rev[dec]=out;
+}
+
+/* ---------- curriculum ---------- */
+const DEG=[
+  {l:"1",n:"Do",fn:"Tonic",t:"Home. Fully at rest; everything else is heard against it.",res:0},
+  {l:"♭2",n:"Ra",fn:"Lowered supertonic",t:"Dark, Phrygian half step above home. Falls straight back to 1.",res:0},
+  {l:"2",n:"Re",fn:"Supertonic",t:"A passing tone. Steps down to 1 or up to 3.",res:0},
+  {l:"♭3",n:"Me",fn:"Borrowed minor 3rd",t:"The blue note in a major key. Melts down to 2.",res:2},
+  {l:"3",n:"Mi",fn:"Mediant",t:"Stable. The note that makes the key sound major.",res:0},
+  {l:"4",n:"Fa",fn:"Subdominant",t:"Leans down a half step onto 3.",res:4},
+  {l:"♯4",n:"Fi",fn:"Raised 4th (tritone)",t:"The most unstable note in the key. Pushes up a half step to 5.",res:7},
+  {l:"5",n:"Sol",fn:"Dominant",t:"Stable and strong, a second home. Happy to rise a 4th to 1.",res:12},
+  {l:"♭6",n:"Le",fn:"Borrowed minor 6th",t:"Sighing and dark. Falls a half step to 5.",res:7},
+  {l:"6",n:"La",fn:"Submediant",t:"Soft and open; the relative minor's root. Leans down to 5.",res:7},
+  {l:"♭7",n:"Te",fn:"Subtonic",t:"Mixolydian and blues colour. Drops to 6 or lifts a whole step to 1.",res:9},
+  {l:"7",n:"Ti",fn:"Leading tone",t:"The strongest pull in music: a half step up to 1.",res:12}];
+const DEG_LET=[0,1,1,2,2,3,3,4,5,5,6,6];
+/* level 2 is the major pentatonic (no half steps) so the step up from 1-3-5 is gentle; 4 and 7 arrive at level 3 */
+const DEG_SETS=[[0,4,7],[0,2,4,7,9],[0,2,4,5,7,9,11],[0,2,3,4,5,7,9,10,11],[0,1,2,3,4,5,6,7,8,9,10,11]];
+const IV={1:["m2","minor 2nd"],2:["M2","major 2nd"],3:["m3","minor 3rd"],4:["M3","major 3rd"],5:["P4","perfect 4th"],6:["TT","tritone"],7:["P5","perfect 5th"],8:["m6","minor 6th"],9:["M6","major 6th"],10:["m7","minor 7th"],11:["M7","major 7th"],12:["P8","octave"],14:["M9","major 9th"],15:["m10","minor 10th"],16:["M10","major 10th"],17:["P11","perfect 11th"],19:["P12","perfect 12th"]};
+const ALL12=[1,2,3,4,5,6,7,8,9,10,11,12];
+/* L1 three far-apart sizes; L2 adds m3 and P4; L3 seconds and sixths (all ascending); L4 all 12 up and down; L5 adds harmonic and compound */
+const IV_SETS=[[4,7,12],[3,4,5,7,12],[2,3,4,5,7,9,12],ALL12,ALL12.concat([14,15,16,17,19])];
+/* chord = [name, tones as [semitones, chord degree], how it sounds] */
+const CH={
+  maj:["Major",[[0,1],[4,3],[7,5]],"Bright and settled. A major 3rd with a minor 3rd on top."],
+  min:["Minor",[[0,1],[3,3],[7,5]],"Darker but still settled. A minor 3rd with a major 3rd on top."],
+  dim:["Diminished",[[0,1],[3,3],[6,5]],"Small and tense. Two minor 3rds stacked; the ♭5 makes a tritone with the root."],
+  aug:["Augmented",[[0,1],[4,3],[8,5]],"Floating and unresolved. Two major 3rds stacked; the ♯5 wants to keep rising."],
+  sus2:["Sus2",[[0,1],[2,2],[7,5]],"Open and neutral, neither major nor minor: the 2 replaces the 3rd."],
+  sus4:["Sus4",[[0,1],[5,4],[7,5]],"Suspended. The 4 rubs against the 5 and wants to fall to the 3rd."],
+  maj7:["Maj7",[[0,1],[4,3],[7,5],[11,7]],"Lush and soft. The 7 sits a half step under the octave."],
+  dom7:["Dom7",[[0,1],[4,3],[7,5],[10,7]],"Bluesy and restless, the V chord. The 3 and ♭7 form a tritone that wants to resolve."],
+  m7:["Min7",[[0,1],[3,3],[7,5],[10,7]],"Smooth and mellow. A minor triad with a relaxed ♭7."],
+  m7b5:["Min7♭5",[[0,1],[3,3],[6,5],[10,7]],"Half-diminished: dark and searching. The ii chord of a minor key."],
+  dim7:["Dim7",[[0,1],[3,3],[6,5],[9,7]],"Suspense-film tension. Minor 3rds all the way up, perfectly symmetrical."],
+  mmaj7:["MinMaj7",[[0,1],[3,3],[7,5],[11,7]],"Noir tension: a minor triad clashing with a major 7."],
+  maj9:["Maj9",[[0,1],[4,3],[7,5],[11,7],[14,9]],"Airy and wide. Maj7 with a 9 on top."],
+  dom9:["Dom9",[[0,1],[4,3],[7,5],[10,7],[14,9]],"Funky, soulful dominant. Dom7 with a 9 on top."],
+  m9:["Min9",[[0,1],[3,3],[7,5],[10,7],[14,9]],"Deep neo-soul minor. Min7 with a 9 on top."],
+  six:["6",[[0,1],[4,3],[7,5],[9,6]],"Sweet and vintage. A major triad with the 6 on top; no 7th, so it stays at rest."],
+  m6:["Min6",[[0,1],[3,3],[7,5],[9,6]],"Bittersweet, spy-film minor. A minor triad with a major 6 on top."],
+  add9:["Add9",[[0,1],[4,3],[7,5],[14,9]],"Bright, shimmering pop chord. A major triad with a 9 and no 7th."],
+  sus7:["7sus4",[[0,1],[5,4],[7,5],[10,7]],"Open gospel and fusion dominant. The 4 replaces the 3rd, so the ♭7 floats without the tritone."],
+  dom7s9:["7♯9",[[0,1],[4,3],[7,5],[10,7],[15,9]],"Gritty and bluesy: the major 3rd grinds against a ♯9, the minor 3rd an octave up."],
+  dom7b9:["7♭9",[[0,1],[4,3],[7,5],[10,7],[13,9]],"Dark, Spanish-tinged dominant. The ♭9 sits a half step over the root and pulls hard to a minor chord."],
+  dom13:["13",[[0,1],[4,3],[10,7],[14,9],[21,13]],"Big-band and neo-soul dominant: 3, ♭7, 9 and 13 over the root, 5th left out. Rich but bright."]};
+const NAT={1:0,2:2,3:4,4:5,5:7,6:9,7:11,9:14,11:17,13:21};
+/* chords whose inversions just turn into another chord (C6/E = Am7/E), so they are always played in root position */
+const CH_NOINV=new Set(["six","m6"]);
+const degLab=([s,d])=>(ACC[s-NAT[d]]||"")+d;
+const formula=k=>CH[k][1].map(degLab).join(" ");
+const chordNotes=(rn,tones)=>tones.map(([s,d])=>spell(rn,s,(d-1)%7));
+function chordDiff(a,b,rn){
+  const A={},B={}; CH[a][1].forEach(x=>A[x[1]]=x); CH[b][1].forEach(x=>B[x[1]]=x);
+  const nm=z=>`${degLab(z)} (${spell(rn,z[0],(z[1]-1)%7)})`, parts=[];
+  [1,2,3,4,5,6,7,9,13].forEach(d=>{ const x=A[d], y=B[d];
+    if(x&&y&&x[0]!==y[0]) parts.push(`${nm(x)} where ${CH[b][0]} has ${nm(y)}`);
+    else if(x&&!y) parts.push(`${nm(x)}, which ${CH[b][0]} doesn't`);
+    else if(!x&&y) parts.push(`no ${nm(y)}`); });
+  return `${CH[a][0]} has ${parts.join("; ")}.`;
+}
+const CH_SETS=[["maj","min"],["maj","min","dim","aug"],["maj","min","dim","aug","sus2","sus4","maj7","dom7","m7","six","add9"],
+  ["maj","min","dim","aug","sus4","maj7","dom7","m7","m7b5","six","m6","add9","sus7"],
+  ["maj7","dom7","m7","m7b5","dim7","mmaj7","six","m6","add9","maj9","dom9","m9","sus7","dom7s9","dom7b9","dom13"]];
+/* would this inversion of chord t (bass = tone inv) be the same notes as another chord in the set, in root position on that bass? (Am7/C = C6) */
+function chAmbiguous(t,inv,set){
+  if(!inv) return false;
+  const tones=CH[t][1], bass=tones[inv][0]%12, pcs=new Set(tones.map(x=>((x[0]-bass)%12+12)%12));
+  return set.some(k=>k!==t && CH[k][1].length===tones.length && CH[k][1].every(x=>pcs.has(x[0]%12)));
+}
+const BAND_DESC={31:"Sub rumble",63:"Sub · kick weight",125:"Bass body",250:"Warmth · mud",500:"Boxy",1000:"Honk · nasal",2000:"Presence · bite",4000:"Edge · harsh",8000:"Sibilance · crisp",16000:"Air"};
+const BAND_TIP={31:"Felt more than heard. Cut it on almost everything but kick and sub.",63:"Kick thump, 808 fundamental. Where the sub lives.",125:"Bass guitar and synth bass body, low male vocal chest.",250:"Fullness or mud. The usual cut on guitars, pads and vocals.",500:"Cardboard, boxy tone. Small cuts open up a busy mix.",1000:"Honk and nasal tone; the ear's focus. Telephone voice.",2000:"Bite and attack. Vocal intelligibility, guitar pick.",4000:"Edge and harshness; ear fatigue lives here.",8000:"Sibilance, hi-hat sizzle, de-esser territory.",16000:"Air and sheen. Gentle shelves, never surgical."};
+const FREQ_CFG=[{bands:[125,1000,8000],g:15,pm:false,src:"keys"},{bands:[125,500,2000,8000],g:12,pm:false,src:"keys"},
+  {bands:[63,125,250,500,1000,2000,4000,8000],g:9,pm:false,src:"groove"},{bands:[63,125,250,500,1000,2000,4000,8000,16000],g:9,pm:true,src:"groove"},
+  {bands:[31,63,125,250,500,1000,2000,4000,8000,16000],g:6,pm:true,src:"groove"}];
+const DIFFS=[4,2.5,1.5,1,0.5], RATIOS=[20,12,5,3,2], DRIVES=[10,6,3,2,1.4], CENTS=[60,35,15,10,5];
+const PANS=[[-1,0,1],[-1,-.5,0,.5,1],[-1,-.66,-.33,0,.33,.66,1],[-1,-.75,-.5,-.25,0,.25,.5,.75,1],[-1,-.8,-.6,-.4,-.2,0,.2,.4,.6,.8,1]];
+const DECAYS=[[0,0.6,2.5],[0,0.5,1.5,3],[0.3,0.8,1.5,3],[0.2,0.5,1,2,3.5],[0.3,0.6,1,1.5,2.2,3.2]];
+const panLabel=p=>p===0?"C":(p<0?"L":"R")+Math.round(Math.abs(p)*100);
+const ab=[{id:"A",label:"A"},{id:"B",label:"B"}];
+
+/* Camelot wheel (Mixed In Key): 1–12 step clockwise by 5ths, A = minor, B = major. 8B = C major, 8A = A minor. */
+/* 1A and 12A are spelled G♯m / C♯m (Mixed In Key prints A♭m / D♭m, which need F♭, C♭ and B𝄫) */
+const CAM_B=["B","F♯","D♭","A♭","E♭","B♭","F","C","G","D","A","E"], CAM_A=["G♯","E♭","B♭","F","C","G","D","A","E","B","F♯","C♯"];
+const CAM_ALT={"1A":"A♭ minor","2A":"D♯ minor","12A":"D♭ minor","3B":"C♯ major","2B":"G♭ major"};
+const cam=(n,l)=>({n:((n-1)%12+12)%12+1,l});
+const flipL=l=>l==="A"?"B":"A";
+const camCode=k=>k.n+k.l;
+const camRoot=k=>(k.l==="A"?CAM_A:CAM_B)[k.n-1];
+const camPc=k=>((7*(k.n-8)+(k.l==="A"?9:0))%12+12)%12;
+const camName=k=>camRoot(k)+(k.l==="A"?" minor":" major")+(CAM_ALT[camCode(k)]?` / ${CAM_ALT[camCode(k)]}`:"");
+const camShort=k=>camRoot(k)+(k.l==="A"?"m":"");
+const CAM_SCALE={A:[0,2,3,5,7,8,10],B:[0,2,4,5,7,9,11]};
+const camScale=k=>CAM_SCALE[k.l].map((s,i)=>spell(camRoot(k),s,i));
+const camPcs=k=>CAM_SCALE[k.l].map(s=>(camPc(k)+s)%12);
+/* the moves; `to` maps Loop A's key to Loop B's */
+const MV={
+  same:{label:"Same key",sub:"same code",ok:true,to:k=>cam(k.n,k.l)},
+  up1:{label:"+1",sub:"clockwise",ok:true,to:k=>cam(k.n+1,k.l)},
+  down1:{label:"−1",sub:"anticlockwise",ok:true,to:k=>cam(k.n-1,k.l)},
+  rel:{label:"Relative",sub:"A ↔ B",ok:true,to:k=>cam(k.n,flipL(k.l))},
+  diag:{label:"Diagonal",sub:"+1 A→B · −1 B→A",ok:true,to:k=>k.l==="A"?cam(k.n+1,"B"):cam(k.n-1,"A")},
+  boost2:{label:"+2 boost",sub:"up a whole step",ok:true,to:k=>cam(k.n+2,k.l)},
+  boost7:{label:"+7 boost",sub:"up a semitone",ok:true,to:k=>cam(k.n+7,k.l)},
+  clash:{label:"Clash",sub:"rubs in the blend",ok:false}};
+const CAM_LV=[
+  {q:"compat",moves:["same","up1","down1","rel","clash","clash","clash"]},
+  {q:"move",moves:["same","up1","rel","clash"]},
+  {q:"move",moves:["same","up1","down1","rel","diag","clash"]},
+  {q:"key",moves:["same","up1","down1","rel","diag","boost2","boost7"]},
+  {q:"key",moves:["same","up1","down1","rel","diag","boost2","boost7","clash"]}];
+/* loops: 4 chords, 2 beats each at 124 bpm. Progressions are scale degrees (0 = tonic) of the loop's own key,
+   so every chord, arpeggio and hook note is diatonic and the Camelot maths (shared notes) holds. */
+const CAM_PROG={A:[[0,5,6,0],[0,3,6,0],[0,5,2,6],[0,6,5,6],[0,3,4,0]],
+                B:[[0,3,4,0],[0,5,3,0],[0,4,5,3],[0,1,4,0],[0,2,3,4]]};
+const CAM_ROMAN={A:["i","ii°","III","iv","v","VI","VII"],B:["I","ii","iii","IV","V","vi","vii°"]};
+const camProgName=(l,pi)=>CAM_PROG[l][pi].map(d=>CAM_ROMAN[l][d]).join("–");
+/* hooks: [eighth-note position in the chord, scale steps above the chord root] */
+const CAM_HOOKS=[[[0,4],[1,2],[2,4],[3,5]],[[0,2],[1.5,4],[3,3]],[[0,7],[1,6],[2,4],[3,2]],[[0,0],[1,2],[2,4],[2.5,7],[3,4]]];
+const CAM_IDEAS={pad:"Pad + bass",stabs:"Offbeat stabs",arp:"Pluck arpeggio",hook:"Melody hook",broken:"Broken keys"};
+const CAM_BEAT=60/124, CAM_CH=2*CAM_BEAT, CAM_LEN=4*CAM_CH;
+const win=(pc,lo)=>lo+((pc-lo)%12+12)%12;   // put a pitch class in the octave starting at midi `lo`
+/* spec = {pi:{A,B} progression index per mode, idea, hook} */
+function camLoop(t,k,spec,gain){
+  const g=ctx.createGain(); g.gain.value=gain==null?1:gain; g.connect(bus);
+  const tp=camPc(k), sc=CAM_SCALE[k.l], B=CAM_BEAT;
+  const st=s=>Math.floor(s/7)*12+sc[s%7];                       // scale step → semitones over the tonic
+  CAM_PROG[k.l][spec.pi[k.l]].forEach((d,i)=>{ const t0=t+i*CAM_CH;
+    const iv=j=>st(d+j)-st(d), rpc=(tp+st(d))%12;               // interval of chord step j over the chord root
+    const tri=[0,2,4].map(j=>(rpc+iv(j))%12), sev=tri.concat([(rpc+iv(6))%12]);
+    const br=win(rpc,40);                                        // bass, E2–D♯3
+    const dotted=v=>[[0,br,0.6],[0.75,br,0.6],[1.5,br-12,0.45]].forEach(([b,m,dd])=>note(m2f(m),t0+b*B,dd*B,v,g)); // dotted grid, octave drop
+    switch(spec.idea){
+      case "stabs":
+        [0.5,1.5].forEach(b=>sev.forEach(pc=>note(m2f(win(pc,57)),t0+b*B,0.24,0.085,g,"keys")));
+        [[0,br,0.45],[1,br,0.45],[1.75,br+12,0.2]].forEach(([b,m,dd])=>note(m2f(m),t0+b*B,dd*B,0.17,g));
+        break;
+      case "arp": { const r0=win(rpc,57), ar=[0,iv(2),iv(4),12].map(x=>r0+x);
+        [0,1,2,3,2,1,2,3].forEach((j,n)=>note(m2f(ar[j]),t0+n*B/4,B*0.45,0.12,g,"pluck"));
+        note(m2f(br),t0,CAM_CH*0.95,0.15,g,"pad"); break; }
+      case "hook": { const r0=win(rpc,60), hk=CAM_HOOKS[spec.hook];
+        tri.forEach(pc=>note(m2f(win(pc,55)),t0,CAM_CH*0.98,0.06,g,"pad"));
+        hk.forEach(([p,s],n)=>{ const nx=n+1<hk.length?hk[n+1][0]:4; note(m2f(r0+iv(s)),t0+p*B/2,Math.max(0.15,(nx-p)*B/2*0.95),0.15,g,"pluck"); });
+        dotted(0.14); break; }
+      case "broken": { const lo=win(rpc,48);
+        [lo,lo+iv(4),lo+12+iv(2),lo+iv(4)].forEach((m,n)=>note(m2f(m),t0+n*B/2,B*0.9,0.14,g,"keys"));
+        note(m2f(br),t0,CAM_CH*0.95,0.12,g,"keys"); break; }
+      default: // pad
+        tri.forEach(pc=>note(m2f(win(pc,55)),t0,CAM_CH*0.98,0.11,g,"pad"));  // pad, voiced G3–F♯4
+        dotted(0.17);
+    }
+  });
+  return g;
+}
+function camShared(ka,kb){
+  const pa=camPcs(ka), pb=camPcs(kb), na=camScale(ka), nb=camScale(kb);
+  const out=pa.map((x,i)=>pb.includes(x)?null:na[i]).filter(Boolean), inn=pb.map((x,i)=>pa.includes(x)?null:nb[i]).filter(Boolean);
+  return {n:7-out.length,out,inn};
+}
+function camRel(ka,kb){
+  const d=(camPc(kb)-camPc(ka)+12)%12, ta=camRoot(ka), tb=camRoot(kb), sh=camShared(ka,kb);
+  const ton=d===0?`Same tonic (${ta})`:`${tb} is a ${ivLong(d)} above ${ta}${d>6?` (a ${ivLong(12-d)} below)`:""}`;
+  const notes=sh.n===7?"all 7 notes shared":`${sh.n} of 7 notes shared: ${sh.out.join(" ")} ${sh.out.length>1?"become":"becomes"} ${sh.inn.join(" ")}`;
+  return `${ton}; ${notes}.`;
+}
+
+const M={
+ degrees:{name:"Scale degrees",desc:"Hear the key, name the note's function",
+  tip:"Sing the tonic back after the cadence, then walk up or down to the note. Hear where it wants to resolve: 7 pulls to 1, 4 leans to 3.",
+  gen(r,L){ const tonic=55+Math.floor(r()*10), set=DEG_SETS[L-1], s=pick(r,set), key=ROOT_NAME[tonic%12];
+   const sp=x=>spell(key,x,DEG_LET[x]), scale=[0,2,4,5,7,9,11].map(sp).join(" ");
+   const cad=t=>{ [[0,4,7],[0,5,9],[-1,2,7],[0,4,7]].forEach((c,i)=>{ chord(c.map(x=>tonic+x),t+i*0.6,0.75); note(m2f(tonic-12+[0,5,7,0][i]),t+i*0.6,0.75,0.12); }); };
+   const I=t=>{ chord([tonic,tonic+4,tonic+7],t,1.0); note(m2f(tonic-12),t,1.0,0.12); };
+   const over=(t,x)=>{ I(t); note(m2f(tonic+x),t+1.1,1.7,0.3); };
+   return {prompt:`Key of ${key} major (${scale}). After the I–IV–V–I cadence, which scale degree is the last note?`,
+    review(p){ const pi=+p, d=DEG[s];
+     const lines=[["Answer",`${d.l} · ${d.n} · ${d.fn}: ${sp(s)}`],
+                  ["From the tonic",s===0?`${key} itself`:`${ivLong(s)} above ${key} (${s} semitones)`],
+                  ["Tendency",d.t]];
+     const sounds=[{label:"Hear it resolve",fn:()=>{const t=start(); I(t); note(m2f(tonic+s),t+1.1,0.9,0.3); note(m2f(tonic+d.res),t+2.0,1.6,0.3); sched(d.l+" → "+DEG[d.res%12].l,t+1.1);}}];
+     if(pi!==s){ const g=Math.abs(pi-s);
+       lines.splice(1,0,["You chose",`${DEG[pi].l} · ${DEG[pi].n} · ${DEG[pi].fn}: ${sp(pi)}, a ${ivLong(g)} ${pi>s?"too high":"too low"}`]);
+       sounds.push({label:"Correct over I",fn:()=>over(start(),s)},{label:"Yours over I",fn:()=>over(start(),pi)}); }
+     return {lines,sounds}; },
+    sounds:[{label:"Cadence + note",fn:()=>{const t=start(); cad(t); note(m2f(tonic+s),t+2.7,1.8,0.3); sched("Cadence…",t); sched("Target note",t+2.7);}},
+            {label:"Note only",fn:()=>{const t=start(); note(m2f(tonic+s),t,1.8,0.3);}},
+            {label:"Tonic",fn:()=>{const t=start(); note(m2f(tonic),t,1.8,0.3);}}],
+    choices:set.map(x=>({id:String(x),label:DEG[x].l,sub:DEG[x].n})), answer:String(s),
+    explain:`${DEG[s].l} (${DEG[s].n}): ${sp(s)} in ${key} major.`};
+  }},
+ intervals:{name:"Intervals",desc:"Melodic and harmonic, up to compound",
+  tip:"Name the quality first (consonant, open, tense), then the size. Thirds and sixths are sweet; seconds and sevenths rub; the tritone is unstable.",
+  gen(r,L){ const root=50+Math.floor(r()*12), set=IV_SETS[L-1], s=pick(r,set);
+   let dir=L<=3?"asc":L===4?pick(r,["asc","desc"]):pick(r,["asc","desc","harm"]); if(s>12&&dir==="desc") dir="asc"; // L1–3 ascending only
+   const play=(t,d)=>{ const v=0.3; if(d==="harm"){chord([root,root+s],t,1.8);} else if(d==="asc"){note(m2f(root),t,1.1,v);note(m2f(root+s),t+0.75,1.4,v);} else {note(m2f(root+s),t,1.1,v);note(m2f(root),t+0.75,1.4,v);} };
+   const dl={asc:"Ascending",desc:"Descending",harm:"Harmonic"}[dir];
+   return {prompt:`${dl} interval. Name it.`,
+    sounds:[{label:"Play",fn:()=>play(start(),dir)},{label:"Together",fn:()=>play(start(),"harm")}],
+    choices:set.map(x=>({id:String(x),label:IV[x][0],sub:x+" st"})), answer:String(s),
+    explain:`${IV[s][1][0].toUpperCase()+IV[s][1].slice(1)}, ${s} semitones (${NOTE_NAMES[root%12]} to ${NOTE_NAMES[(root+s)%12]}).`};
+  }},
+ chords:{name:"Chord quality",desc:"Triads to 13ths, in varied voicings and sounds",
+  tip:"Listen for the third first (major or minor), then the fifth (perfect, flat or sharp), then what sits on top: a 6, a 7th, a 9. The sound changes every question (keys, pad, pluck, organ) and some chords are spread open: judge the intervals, not the timbre.",
+  gen(r,L){ const set=CH_SETS[L-1], root=46+Math.floor(r()*13), rn=ROOT_NAME[root%12], t=pick(r,set), c=CH[t];
+   let inv=0;
+   if(L>=4 && c[1].length<=4 && !CH_NOINV.has(t)){ const i=Math.floor(r()*c[1].length); if(!chAmbiguous(t,i,set)) inv=i; }
+   const open=L>=3 && c[1].length<=4 && r()<0.4, tim=pick(r,["keys","pad","pluck","organ"]);
+   /* open = spread voicing: the second-lowest note jumps up an octave (C E G B → C G B E), bass unchanged */
+   const voice=k=>{ const tones=CH[k][1], i2=Math.min(inv,tones.length-1);
+     const v=tones.slice(i2).concat(tones.slice(0,i2)).map((x,i)=>({x,m:root+x[0]+(i>=tones.length-i2?12:0)}));
+     if(open && v.length<=4){ v[1].m+=12; v.sort((a,b)=>a.m-b.m); }
+     return {n:v.map(o=>o.m),tt:v.map(o=>o.x),i2}; };
+   const v=voice(t), notes=v.n;
+   const INV=["root position","1st inversion","2nd inversion","3rd inversion"];
+   const bassFirst=(t0,n)=>{ note(m2f(n[0]),t0,2.9,0.26,null,tim); chord(n.slice(1),t0+0.45,2.4,0,tim); };
+   return {prompt:`Name the chord quality${L>=4?" (it may be inverted)":""}.`,
+    sounds:[{label:"Block",fn:()=>chord(notes,start(),2.4,0,tim)},{label:"Arpeggio",fn:()=>chord(notes,start(),2.6,0.3,tim)},{label:"Bass, then chord",fn:()=>bassFirst(start(),notes)}],
+    choices:set.map(k=>({id:k,label:CH[k][0],sub:formula(k)})), answer:t,
+    review(p){ const voiced=chordNotes(rn,v.tt), stack=v.n.slice(1).map((m,i)=>{ const d=m-v.n[i]; return IV[d]?IV[d][0]:d+" st"; }).join(" + ");
+     const lines=[["Answer",`${c[0]} on ${rn}: ${chordNotes(rn,c[1]).join(" ")} (${formula(t)})`],
+                  ["Voicing",`${INV[inv]}${open?", open (spread) voicing":""}, ${voiced[0]} in the bass, played on ${TIM_NAME[tim]}. Low to high: ${voiced.join(" ")}, stacked ${stack}`],
+                  ["Sound",c[2]]];
+     const sounds=[];
+     if(p!==t){ const y=voice(p);
+       lines.splice(1,0,["You chose",`${CH[p][0]} on ${rn}: ${chordNotes(rn,CH[p][1]).join(" ")} (${formula(p)})`]);
+       lines.push(["The difference",chordDiff(t,p,rn)],["Yours sounds",CH[p][2]]);
+       sounds.push({label:"Correct → yours",fn:()=>{const s0=start(); chord(notes,s0,2.2,0,tim); chord(y.n,s0+2.5,2.2,0,tim); sched(c[0],s0); sched(CH[p][0],s0+2.5); sched("",s0+4.7);}},
+                   {label:"Yours",fn:()=>chord(y.n,start(),2.4,0,tim)}); }
+     return {lines,sounds}; },
+    explain:`${c[0]} (${formula(t)}) on ${rn}, ${INV[inv]}${open?", open voicing":""}.`};
+  }},
+ freq:{name:"Frequency bands",desc:"Find the boosted or cut octave",
+  tip:"Toggle EQ in and bypass. Ask which word fits the change: rumble, body, mud, box, honk, bite, edge, sizzle or air. Then check the map.",
+  gen(r,L){ const cfg=FREQ_CFG[L-1], f=pick(r,cfg.bands), sign=cfg.pm&&r()<0.5?-1:1;
+   const src=S.freqSrc==="auto"?cfg.src:S.freqSrc, g=cfg.g*sign;
+   const q={f,g,src};
+   const choices=cfg.pm? cfg.bands.flatMap(b=>[{id:"+"+b,label:fmtF(b),sub:"",row:"+"},{id:"-"+b,label:fmtF(b),sub:"",row:"-"}])
+                       : cfg.bands.map(b=>({id:String(b),label:fmtF(b),sub:BAND_DESC[b]}));
+   return {prompt:cfg.pm?`A ${cfg.g} dB bell (≈1 octave) is boosting or cutting one band. Which, and where?`:`A ${cfg.g} dB bell boost (≈1 octave) is on one band. Which one?`,
+    layout:cfg.pm?"freqpm":"freq", bands:cfg.bands, gdb:cfg.g,
+    sounds:[{id:"in",label:"EQ in",fn:()=>eqPlay(q,true)},{id:"out",label:"Bypass",fn:()=>eqPlay(q,false)},{id:"stop",label:"Stop",fn:stopAll}],
+    choices, answer:cfg.pm?(sign>0?"+":"-")+f:String(f),
+    explain:`${sign>0?"+":"−"}${cfg.g} dB at ${fmtF(f)}Hz: ${BAND_DESC[f].toLowerCase()}. ${BAND_TIP[f]}`};
+  }},
+ camelot:{name:"Harmonic mixing",desc:"Camelot moves: 7A→8A, 7A→6A, 7A→7B, diagonals, boosts",
+  tip:"Camelot wheel: the numbers step by 5ths, A is minor, B is major. Lock onto Loop A's home chord, then ask whether Loop B keeps the same notes (same key, ±1, A↔B) or drags new ones in. Use Blend: compatible keys melt together, clashes rub. Like two real tracks, the loops differ (pads, stabs, arps, hooks, broken keys), so judge the notes, not the texture.",
+  gen(r,L){ const cfg=CAM_LV[L-1], k1=cam(1+Math.floor(r()*12),r()<0.5?"A":"B"), mv=pick(r,cfg.moves);
+   /* each loop is its own track: own progression, own idea (from level 2 the two loops never share an idea) */
+   const ideas=Object.keys(CAM_IDEAS), ideaA=pick(r,ideas), ideaB=L>=3?pick(r,ideas.filter(x=>x!==ideaA)):ideaA;
+   const mkSpec=idea=>({pi:{A:Math.floor(r()*CAM_PROG.A.length),B:Math.floor(r()*CAM_PROG.B.length)},idea,hook:Math.floor(r()*CAM_HOOKS.length)});
+   const SA=mkSpec(ideaA), SB=mkSpec(ideaB);
+   const desc=(k,sp)=>`${CAM_IDEAS[sp.idea].toLowerCase()} over ${camProgName(k.l,sp.pi[k.l])}`;
+   const cdn=pick(r,[3,4,5,6,8,9]), csw=L>=3&&r()<0.3, clashK=cam(k1.n+cdn,csw?flipL(k1.l):k1.l);
+   const keyOfMove=m=>m==="clash"?clashK:MV[m].to(k1), k2=keyOfMove(mv);
+   const sd=cdn>6?cdn-12:cdn, clashTxt=(cdn===6?"6 steps, straight across the wheel":(sd>0?"+":"−")+Math.abs(sd)+" steps")+(csw?", A↔B":"");
+   const mvLab=m=>m==="clash"?`Clash (${clashTxt})`:MV[m].label;
+   const c1=camCode(k1), c2=camCode(k2);
+   const loop=(t,k,sp,g)=>camLoop(t,k,sp,g);
+   /* pair: first loop then second (correct → yours plays Loop B's material twice, so only the key differs); blend: Loop A's material under Loop B's */
+   const pair=(ka,kb,la,lb,sa)=>{ const t=start(), t2=t+CAM_LEN+0.25; loop(t,ka,sa||SB); loop(t2,kb,SB); sched(la,t); sched(lb,t2); sched("",t2+CAM_LEN); };
+   const blend=(ka,kb,lb)=>{ const t=start(), tb=t+2*CAM_CH, ga=loop(t,ka,SA,1), gb=loop(tb,kb,SB,0.75);
+     ga.gain.setValueAtTime(0.75,tb); gb.gain.setValueAtTime(1,t+CAM_LEN);
+     sched("Loop A",t); sched("Blend: A + "+(lb||"B"),tb); sched(lb||"Loop B",t+CAM_LEN); sched("",tb+CAM_LEN); };
+   const uniq=[...new Set(cfg.moves)];
+   let choices, answer;
+   if(cfg.q==="compat"){ choices=[{id:"ok",label:"Compatible",sub:"blends"},{id:"clash",label:"Clash",sub:"rubs"}]; answer=MV[mv].ok?"ok":"clash"; }
+   else if(cfg.q==="move"){ choices=uniq.map(m=>({id:m,label:MV[m].label,sub:MV[m].sub})); answer=mv; }
+   else { choices=uniq.map(m=>({m,k:keyOfMove(m)})).sort((a,b)=>a.k.n-b.k.n||(a.k.l<b.k.l?-1:1))
+            .map(({m,k})=>({id:camCode(k),label:camCode(k),sub:camShort(k),bd:m==="clash"?"Clash":MV[m].label,m,k})); answer=c2; }
+   const nm1=`${c1} (${camName(k1)})`;
+   const prompt=cfg.q==="compat"?`Loop A is in ${nm1}. Mix Loop B in: compatible or clash?`
+               :cfg.q==="move"?`Loop A is in ${nm1}. Which Camelot move takes it to Loop B?`
+               :`Loop A is in ${nm1}. Which Camelot key is Loop B in?`;
+   const why=m=>{ const sh=camShared(k1,keyOfMove(m)).n; return {
+     same:"Same seven notes, same home note. The safest blend there is: layer the two tracks as long as you like; only the groove and sound change.",
+     up1:"One step clockwise is up a 5th, toward the dominant. Six of seven notes are shared, so the blend is smooth and the new key feels like a gentle lift. The bread-and-butter DJ move.",
+     down1:"One step anticlockwise is down a 5th, toward the subdominant. Six of seven notes are shared, so the blend is smooth; the mood settles rather than lifts.",
+     rel:"Same number, other letter: the relative major or minor. Identical notes with a different home note, so nothing clashes while the mood flips: A→B brightens, B→A darkens.",
+     diag:k1.l==="A"?"Diagonal: +1 and into major, i.e. the relative major of the +1 key. Six of seven notes are shared, so it still blends, and you get a lift and a brighter mood in one move."
+                    :"Diagonal: −1 and into minor, i.e. the relative minor of the −1 key. Six of seven notes are shared, so it still blends while the mood darkens and settles.",
+     boost2:"+2 on the wheel lifts the key a whole step. Only five notes are shared, so keep the overlap short and swap on a phrase; the rise in pitch reads as a jolt of energy.",
+     boost7:`+7 on the wheel is a semitone up, the classic 'truck-driver' key change. Only ${sh} notes are shared, so don't layer: cut on the downbeat or out of a breakdown and it lands as a lift, not a clash.`,
+     clash:`${cdn===6?"Straight across the wheel":(sd>0?"+":"−")+Math.abs(sd)+" steps round the wheel"}${csw?" plus a mode switch":""}: only ${sh} of 7 notes shared, so the out-of-key notes rub in the blend. Avoid long overlaps: cut on a drop, ride a drums-only section, or walk round the wheel in compatible moves.`}[m]; };
+   return {prompt,choices,answer,
+    sounds:[{label:"A → B",fn:()=>pair(k1,k2,"Loop A","Loop B",SA)},{label:"Blend",fn:()=>blend(k1,k2)},
+            {label:"Loop A",fn:()=>loop(start(),k1,SA)},{label:"Loop B",fn:()=>loop(start(),k2,SB)}],
+    review(p){
+     const lines=[["Answer",cfg.q==="compat"?`${MV[mv].ok?"Compatible: "+MV[mv].label:"Clash: "+clashTxt}, ${c1} → ${c2}`
+                           :cfg.q==="move"?`${mvLab(mv)}: ${c1} → ${c2}`:`${c2} · ${camName(k2)}, ${mvLab(mv)} from ${c1}`],
+                  ["Loop A",`${c1} · ${camName(k1)}: ${camScale(k1).join(" ")}. ${desc(k1,SA)[0].toUpperCase()+desc(k1,SA).slice(1)}`],
+                  ["Loop B",`${c2} · ${camName(k2)}: ${camScale(k2).join(" ")}. ${desc(k2,SB)[0].toUpperCase()+desc(k2,SB).slice(1)}`],
+                  ["Relationship",camRel(k1,k2)],
+                  [MV[mv].ok?"Why it works":"Why it clashes",why(mv)]];
+     const sounds=[{label:"Hear the blend",fn:()=>blend(k1,k2)}];
+     if(p!==answer){
+       const ym=cfg.q==="compat"?(p==="ok"?"up1":"clash"):cfg.q==="move"?p:(choices.find(c=>c.id===p)||{}).m;
+       const ky=keyOfMove(ym), cy=camCode(ky), shy=camShared(k1,ky).n;
+       lines.splice(1,0,["You chose",cfg.q==="compat"
+         ?`${p==="ok"?"Compatible":"Clash"}. Compare a move that ${p==="ok"?"does blend":"really clashes"}: ${c1} → ${cy} (${camName(ky)}), ${mvLab(ym)}, ${shy===7?"all 7 notes":shy+" of 7 notes"} shared.`
+         :`${mvLab(ym)}: ${c1} → ${cy} (${camName(ky)}), ${shy===7?"all 7 notes":shy+" of 7 notes"} shared with Loop A.`]);
+       sounds.push({label:"Correct → yours",fn:()=>pair(k2,ky,c2+" (correct)",cy+" (yours)")},
+                   {label:"Blend into yours",fn:()=>blend(k1,ky,cy)}); }
+     return {lines,sounds}; },
+    explain:`${c1} → ${c2}: ${mvLab(mv)}.`};
+  }},
+ level:{name:"Level matching",desc:"Which is louder, down to 0.5 dB",studio:true,
+  tip:"Louder almost always sounds better, which is why every A/B in mixing must be level matched. Train the smallest step you can trust.",
+  gen(r,L){ const d=DIFFS[L-1], loud=r()<0.5?"A":"B", off=pick(r,[0,1,2]), ga=loud==="A"?dbLin(d):1, gb=loud==="B"?dbLin(d):1, base=0.7;
+   const pa=t=>playBuf(assets.groove,t,off,1.8,base*ga), pb=t=>playBuf(assets.groove,t,off,1.8,base*gb);
+   return {prompt:"The same clip, twice. Which one is louder?",
+    sounds:[{label:"A → B",fn:()=>{const t=start(); pa(t); pb(t+2.1); sched("A",t); sched("B",t+2.1); sched("",t+3.9);}},{label:"A",fn:()=>pa(start())},{label:"B",fn:()=>pb(start())}],
+    choices:[{id:"A",label:"A",sub:"louder"},{id:"B",label:"B",sub:"louder"}], answer:loud, explain:`${loud} was ${d} dB louder.`};
+  }},
+ stereo:{name:"Stereo position",desc:"Place a source on the pan axis",studio:true,
+  tip:"Headphones on, both sides. L100 ref should sound only in your left ear and R100 ref only in your right; if they sound the same, your output is mono (phone speaker, one earbud, Bluetooth hands-free or a mono-audio setting). Anchor on the three references, then place the phrase between them.",
+  gen(r,L){ const set=PANS[L-1], p=pick(r,set), b=62+Math.floor(r()*10), tim=pick(r,["pluck","keys"]);
+   const fig=pick(r,[[0,4,7,12],[0,3,7,10],[12,7,4,0],[0,7,4,9],[0,5,7,12]]).map(x=>b+x);
+   const phrase=(t,pan)=>stereoPhrase(t,pan,fig,tim);
+   return {prompt:"Where is the phrase panned? Compare it with the L, C and R references.",
+    sounds:[{label:"Play",fn:()=>phrase(start(),p)},{label:"L100 ref",fn:()=>phrase(start(),-1)},{label:"Centre ref",fn:()=>phrase(start(),0)},{label:"R100 ref",fn:()=>phrase(start(),1)}],
+    choices:set.map(x=>({id:String(x),label:panLabel(x),sub:""})), answer:String(p), explain:`Panned ${panLabel(p)}.`};
+  }},
+ dynamics:{name:"Compression",desc:"Spot the compressed clip, loudness matched",studio:true,
+  tip:"Both clips have the same RMS level. Listen to the kick and snare attack: compression flattens the peaks and lifts the space between hits.",
+  gen(r,L){ const comp=r()<0.5?"A":"B", cb=assets.comp[L], dry=assets.groove;
+   const pa=t=>playBuf(comp==="A"?cb:dry,t,0,4,0.9), pb=t=>playBuf(comp==="B"?cb:dry,t,0,4,0.9);
+   return {prompt:"One clip is compressed and loudness matched. Which one?",
+    sounds:[{label:"A → B",fn:()=>{const t=start(); pa(t); pb(t+4.3); sched("A",t); sched("B",t+4.3); sched("",t+8.3);}},{label:"A",fn:()=>pa(start())},{label:"B",fn:()=>pb(start())}],
+    choices:[{id:"A",label:"A",sub:"compressed"},{id:"B",label:"B",sub:"compressed"}], answer:comp,
+    explain:`${comp} had ${RATIOS[L-1]}:1 at −30 dB threshold, 2 ms attack. Transients were the giveaway.`};
+  }},
+ saturation:{name:"Saturation",desc:"Hear harmonic drive, loudness matched",studio:true,
+  tip:"Saturation rounds the peaks and adds upper harmonics. It sounds thicker and slightly closer. Focus on the bass and the hats.",
+  gen(r,L){ const sat=r()<0.5?"A":"B", sb=assets.sat[L], dry=assets.groove;
+   const pa=t=>playBuf(sat==="A"?sb:dry,t,0,4,0.9), pb=t=>playBuf(sat==="B"?sb:dry,t,0,4,0.9);
+   return {prompt:"One clip runs through a soft-clip saturator. Which one?",
+    sounds:[{label:"A → B",fn:()=>{const t=start(); pa(t); pb(t+4.3); sched("A",t); sched("B",t+4.3); sched("",t+8.3);}},{label:"A",fn:()=>pa(start())},{label:"B",fn:()=>pb(start())}],
+    choices:[{id:"A",label:"A",sub:"saturated"},{id:"B",label:"B",sub:"saturated"}], answer:sat,
+    explain:`${sat} had tanh drive ×${DRIVES[L-1]}, RMS matched.`};
+  }},
+ tuning:{name:"Fine tuning",desc:"Higher or lower, down to 5 cents",studio:true,
+  tip:"Hold the first pitch in your head; don't compare loudness or timbre. Under 10 cents you're hearing what a tuner shows.",
+  gen(r,L){ const c=CENTS[L-1], dir=r()<0.5?1:-1, f=196*Math.pow(2,r()*1.2), f2=f*Math.pow(2,dir*c/1200);
+   return {prompt:"Is the second note higher or lower than the first?",
+    sounds:[{label:"Play",fn:()=>{const t=start(); note(f,t,1.1,0.3); note(f2,t+1.3,1.2,0.3);}},{label:"Slow",fn:()=>{const t=start(); note(f,t,1.8,0.3); note(f2,t+2.2,1.8,0.3);}}],
+    choices:[{id:"1",label:"Higher",sub:"2nd note"},{id:"-1",label:"Lower",sub:"2nd note"}], answer:String(dir),
+    explain:`${dir>0?"Higher":"Lower"} by ${c} cents (${f.toFixed(1)} → ${f2.toFixed(1)} Hz).`};
+  }},
+ reverb:{name:"Reverb decay",desc:"Estimate RT60 of the space",studio:true,
+  tip:"Count the tail after the chord stab and after the pluck. Compare with the dry reference to separate the source from the room.",
+  gen(r,L){ const set=DECAYS[L-1], d=pick(r,set);
+   const play=(t,dec)=>{ const s=ctx.createBufferSource(); s.buffer=dec?assets.rev[dec]:assets.hit; s.connect(bus); s.start(t); };
+   return {prompt:"How long is the reverb decay (RT60)?",
+    sounds:[{label:"Play",fn:()=>play(start(),d)},{label:"Dry ref",fn:()=>play(start(),0)}],
+    choices:set.map(x=>({id:String(x),label:x===0?"Dry":x+" s",sub:x===0?"no reverb":x<0.7?"room":x<1.6?"hall":"cathedral"})), answer:String(d),
+    explain:d===0?"It was dry.":`${d} s decay.`};
+  }},
+ mixed:{name:"Studio mix-up",desc:"One of each studio drill, at your levels",studio:true,
+  tip:"Sunday review: every studio drill shuffled at its current level. No level changes today; just see what holds.",
+  gen(r){ const ds=["level","stereo","dynamics","saturation","tuning","reverb"], d=pick(r,ds), q=M[d].gen(r,lvl(d)); q.prompt=M[d].name+": "+q.prompt; q.sub=d; return q; }}
+};
+/* ---------- lessons ----------
+   Each skill has a primer (about), a focus for each level (lv), and items(L): that level's answer options as playable
+   examples, {id, label, what, play(t) → seconds}. A/B drills (ab) get a before/after demo instead of options.
+   The mini-lesson shows before the first block at a new level; the review lesson after a block that misses the level-up mark. */
+const IV_CHAR={1:"The smallest step: a tense rub.",2:"One plain scale step.",3:"Dark and sweet: the first step of a minor chord.",4:"Bright and sweet: the first step of a major chord.",
+  5:"Open and rising, like a call to attention.",6:"Unstable and ambiguous, exactly half an octave.",7:"Hollow and strong: the power-chord sound.",8:"A dark, yearning leap.",
+  9:"Warm, wide and sweet.",10:"A bluesy, unresolved stretch.",11:"Just short of the octave: sharp and dissonant.",12:"The same note, higher.",
+  14:"A major 2nd plus an octave.",15:"A minor 3rd plus an octave.",16:"A major 3rd plus an octave.",17:"A perfect 4th plus an octave.",19:"A perfect 5th plus an octave."};
+function lsFreqDemo(f,g,src,t){
+  const s=ctx.createBufferSource(); s.buffer=src==="keys"?assets.keys:assets.groove;
+  const fl=ctx.createBiquadFilter(); fl.type="peaking"; fl.frequency.value=f; fl.Q.value=1.41; fl.gain.setValueAtTime(0,t); fl.gain.setValueAtTime(g,t+2);
+  const gg=ctx.createGain(); gg.gain.value=0.75; s.connect(fl); fl.connect(gg); gg.connect(bus); s.start(t,0,4);
+  sched("Bypass",t); sched(`EQ in: ${g>0?"+":"−"}${Math.abs(g)} dB at ${fmtF(f)} Hz`,t+2); sched("",t+4.1); return 4.1;
+}
+function camItem(m,k1){
+  const mv=m==="ok"?"up1":m, k2=mv==="clash"?cam(k1.n+5,k1.l):MV[mv].to(k1);
+  const label=m==="ok"?"Compatible":m==="clash"?"Clash":MV[m].label;
+  const lead=m==="ok"?"Compatible moves keep 6 or 7 of the 7 notes. Example, +1: ":m==="clash"?"A clash brings in out-of-key notes. Example, +5: ":"";
+  return {id:m,label,what:`${lead}${camCode(k1)} → ${camCode(k2)} (${camName(k2)}). ${camRel(k1,k2)}`,
+    play:t=>{ const sp={pi:{A:0,B:0},idea:"pad",hook:0}, tb=t+2*CAM_CH, ga=camLoop(t,k1,sp,1), gb=camLoop(tb,k2,sp,0.75);
+      ga.gain.setValueAtTime(0.75,tb); gb.gain.setValueAtTime(1,t+CAM_LEN);
+      sched("Loop A · "+camCode(k1),t); sched("Blend",tb); sched("Loop B · "+camCode(k2),t+CAM_LEN); sched("",tb+CAM_LEN); return 2*CAM_CH+CAM_LEN; }};
+}
+const abDemo=(label,what,bufA,bufB,la,lb)=>({id:"demo",label,what,play:t=>{ playBuf(bufA,t,0,4,0.9); playBuf(bufB,t+4.3,0,4,0.9); sched(la,t); sched(lb,t+4.3); sched("",t+8.3); return 8.4; }});
+const LES={
+ degrees:{about:"A scale degree is a note's job in the key, not its letter name. The I–IV–V–I cadence sets the key; then you judge where the last note sits against home (1). Stable notes (1, 3, 5) feel at rest; the others lean toward a neighbour.",
+  lv:["Only the three notes of the home chord. 1 sounds finished; 3 is sweet and settled, just above it; 5 is open and strong, higher still. Sing 1 after the cadence and ask: am I on it, a little above it, or well above it?",
+      "Major pentatonic: 2 and 6 join 1, 3 and 5. There are no half steps yet, so nothing sounds harsh. 2 sits just above home and wants to fall back to 1; 6 is soft and floats above 5.",
+      "The full major scale: 4 and 7 arrive, the two notes with the strongest pull. 7 leans hard up to 1; 4 sags down onto 3. If a note sounds itchy, it is probably one of these two.",
+      "Borrowed notes: ♭3 and ♭7 from minor and the blues. Against a major cadence ♭3 sounds bluesy and ♭7 sounds like a rock or Mixolydian riff.",
+      "All 12 notes. The last chromatic ones (♭2, ♯4, ♭6) are the darkest and least stable: ♭2 falls to 1, ♯4 climbs to 5, ♭6 sighs down to 5."],
+  items:L=>DEG_SETS[L-1].map(x=>({id:String(x),label:`${DEG[x].l} · ${DEG[x].n}`,what:`${DEG[x].fn}. ${DEG[x].t}`,
+    play:t=>{ chord([60,64,67],t,1.0); note(m2f(48),t,1.0,0.12); note(m2f(60+x),t+1.1,1.5,0.3); sched("Home chord (C)",t); sched(DEG[x].l,t+1.1); sched("",t+2.6); return 2.7; }}))},
+ intervals:{about:"An interval is the distance between two notes, counted in semitones. Learn each one by its character first (sweet, open, tense, hollow), then confirm the size.",
+  lv:["Three very different sizes, all going up: the major 3rd (bright and sweet, the start of a major chord), the perfect 5th (hollow and strong, the power-chord sound) and the octave (the same note, higher).",
+      "The minor 3rd and the perfect 4th join. The minor 3rd is the darker sibling of the major 3rd. The 4th is open and rising, like a call; compare it with the 5th, which sounds more settled.",
+      "Seconds and sixths: the major 2nd is a single scale step, the major 6th a wide, warm leap. Still ascending only.",
+      "All 12 intervals, going up and coming down. New: m2 (the tightest rub), the tritone (unstable), m6, m7 and M7 (just short of the octave). A falling interval sounds different from the same one rising, so check it against the rising version.",
+      "Harmonic intervals (both notes at once) and compound ones beyond the octave. For harmonic pairs judge how smooth or rough they sound; for compound ones fold them down an octave (a 10th is a 3rd)."],
+  items:L=>IV_SETS[L-1].map(s=>({id:String(s),label:IV[s][0],what:`${IV[s][1][0].toUpperCase()+IV[s][1].slice(1)}, ${s} semitones. ${IV_CHAR[s]}`,
+    play:t=>{ note(m2f(57),t,1.0,0.3); note(m2f(57+s),t+0.75,1.3,0.3); return 2.1; }}))},
+ chords:{about:"Chord quality is the stack of intervals above the root. Find the 3rd first (major is bright, minor is dark), then the 5th (perfect, flat and tense, or sharp and floating), then anything on top.",
+  lv:["Major or minor triads only. Major sounds bright and settled; minor sounds darker but just as settled. The only difference is the middle note, one semitone apart.",
+      "Diminished and augmented join. Diminished is a minor 3rd with a flat 5th: small and tense. Augmented is a major 3rd with a sharp 5th: floating and unresolved. If a chord doesn't feel at rest, it is one of these.",
+      "Colour chords: Sus2 and Sus4 (no 3rd, open), Maj7 (dreamy), Dom7 (bluesy, wants to move), Min7 (mellow), 6 and Add9 (bright but at rest). Some chords are spread open now: listen above the triad for the extra note.",
+      "Inversions start, so the root may not be in the bass. Use 'Bass, then chord' and judge the quality, not the lowest note. Min6, Min7♭5 and 7sus4 join.",
+      "Jazz and extended chords only: 9ths, altered dominants (7♯9, 7♭9), 13ths, Dim7 and MinMaj7. Every answer has a 6th or 7th, so decide major or minor 3rd first, then name the colour on top."],
+  items:L=>CH_SETS[L-1].map(k=>({id:k,label:CH[k][0],what:`${formula(k)}; on C: ${chordNotes("C",CH[k][1]).join(" ")}. ${CH[k][2]}`,
+    play:t=>{ chord(CH[k][1].map(x=>48+x[0]),t,2.2,0,"keys"); return 2.4; }}))},
+ freq:{about:"A bell boost makes one octave of the spectrum louder; a cut makes it disappear. Each octave has its own word (body, mud, box, honk, bite, edge, sizzle, air). Toggle EQ in and Bypass: the change is the clue, not the overall sound.",
+  lv:["Three bands far apart with a big +15 dB boost on a keys bed: 125 Hz (bass body, boomy), 1 kHz (honky, nasal, like a phone) and 8 kHz (sizzle and crispness).",
+      "Four bands at +12 dB: 500 Hz (boxy, cardboard) joins, and the middle band moves up to 2 kHz (bite and presence).",
+      "Eight octave bands at +9 dB on a full groove. Neighbours are now one octave apart, so first find the region (low, mid, high), then compare the two closest words.",
+      "Boost or cut. A cut thins the sound (low cut), hollows it (mid cut) or dulls it (high cut). Decide boost or cut first, then where.",
+      "Ten bands including 31 Hz and 16 kHz, at only ±6 dB: real mixing moves. Use headphones or monitors for the extremes."],
+  items:L=>{ const cfg=FREQ_CFG[L-1], src=S.freqSrc==="auto"?cfg.src:S.freqSrc;
+    return cfg.bands.flatMap(f=>(cfg.pm?[1,-1]:[1]).map(s=>({id:cfg.pm?(s>0?"+":"-")+f:String(f),key:(s<0?"-":"")+f,label:`${cfg.pm?(s>0?"+":"−"):""}${fmtF(f)} Hz`,
+      what:`${cfg.pm?(s>0?"Boost: ":"Cut: "):""}${BAND_DESC[f]}. ${BAND_TIP[f]}`,play:t=>lsFreqDemo(f,cfg.g*s,src,t)}))); }},
+ camelot:{about:"The Camelot wheel numbers the keys 1–12 in steps of a fifth; A is minor, B is major. Moves that keep 6 or 7 of the 7 notes blend smoothly: same code, ±1, and A↔B. Every example here blends Loop A into Loop B so you can hear whether the notes rub.",
+  lv:["Compatible or clash? Compatible moves keep almost every note (same key, ±1, relative A↔B). Clashes jump far round the wheel and bring in notes that rub while the loops overlap. Press Blend and listen for the rub.",
+      "Name the move: Same key, +1, Relative or Clash. Relative keeps every note but flips the mood (minor ↔ major); +1 changes one note and lifts the energy. Both loops use the same kind of part, so only the key changes.",
+      "−1 and Diagonal join. −1 settles the mood (down a 5th); Diagonal is +1 plus a switch to major, a lift and a brighter mood in one move. The two loops now play different parts, like two real tracks.",
+      "Name the key: from Loop A's code, find Loop B's. The energy boosts arrive: +2 (a whole step up) and +7 (a semitone up). They work as cuts on a phrase, not as long blends.",
+      "Everything, clashes included, in key-naming form. Think in moves first, then count round the wheel."],
+  items:L=>{ const k1=cam(8,"A"); return CAM_LV[L-1].q==="compat"?[camItem("ok",k1),camItem("clash",k1)]:[...new Set(CAM_LV[L-1].moves)].map(m=>camItem(m,k1)); }},
+ level:{ab:true,about:"Louder almost always sounds better, so matching levels is the first skill in mixing and mastering: every A/B comparison has to be level matched to be fair. Here the same clip plays twice at different levels.",
+  lv:["4 dB apart: clearly louder. Notice how the louder one also feels closer and fuller.","2.5 dB: still obvious once you know where to listen. Compare the kick and the hats rather than the whole mix.",
+      "1.5 dB: about one small fader nudge.","1 dB: the classic just-noticeable difference.","0.5 dB: mastering territory. Trust repeated listens, not the first impression."],
+  items:L=>{ const d=DIFFS[L-1]; return [{id:"demo",label:`Reference, then +${d} dB`,what:"The same clip, raised on the second play. Listen for what changes besides volume.",
+    play:t=>{ playBuf(assets.groove,t,0,1.8,0.7); playBuf(assets.groove,t+2.1,0,1.8,0.7*dbLin(d)); sched("Reference",t); sched(`+${d} dB`,t+2.1); sched("",t+3.9); return 4; }}]; }},
+ stereo:{about:"Panning places a mono source between the speakers by changing its left/right balance. Wear headphones with both sides on and check them first: L100 must sound only in your left ear, R100 only in your right. If they sound the same, your output is mono (a phone speaker, one earbud, Bluetooth hands-free or a mono-audio setting), and this drill can't work until that's fixed.",
+  lv:["Hard left, centre or hard right. At 100 the phrase is in one ear only; at centre it sits in the middle of your head.","Half-way positions (L50, R50) join: in both ears, but leaning to one side.",
+      "Thirds of the way (33, 66). Compare with the nearest reference before you answer.","Quarters (25, 50, 75).","Steps of 20: fine placement, like balancing a real mix."],
+  items:L=>PANS[L-1].map(p=>({id:String(p),label:panLabel(p),
+    what:p===0?"Centre: equal in both ears.":Math.abs(p)===1?`Hard ${p<0?"left":"right"}: only in your ${p<0?"left":"right"} ear.`:`${Math.round(Math.abs(p)*100)}% ${p<0?"left":"right"}: in both ears, leaning ${p<0?"left":"right"}.`,
+    play:t=>stereoPhrase(t,p)}))},
+ dynamics:{ab:true,about:"A compressor turns the loud peaks down. Both clips are matched for average loudness, so you can't just pick the louder one: listen to the snap of the kick and snare and the space between the hits.",
+  lv:["Heavy 20:1 compression: the drums lose their snap and the loop sounds squashed and flat.","12:1: still obvious; the snare's crack is softened.","5:1: listen to the very start of each hit.","3:1: the kind of compression used on a mix bus.","2:1: subtle glue. Focus on the transients only."],
+  items:L=>[abDemo(`Dry, then ${RATIOS[L-1]}:1`,"Same loudness. The compressed play has softer attacks and a flatter, denser feel.",assets.groove,assets.comp[L],"Dry","Compressed")]},
+ saturation:{ab:true,about:"Saturation rounds off the peaks and adds harmonics. Loudness-matched, it sounds thicker, warmer, a little closer and less clean.",
+  lv:["Heavy drive (×10): obvious grit on the bass and crunch on the hats.","Strong drive (×6): fuzz on the bass, hats slightly crunchy.","×3: more warmth than distortion.","×2: tape-like thickening.","×1.4: barely there; listen to the bass harmonics."],
+  items:L=>[abDemo(`Clean, then drive ×${DRIVES[L-1]}`,"Same loudness. The saturated play is thicker and fuzzier, with softer peaks.",assets.groove,assets.sat[L],"Clean","Saturated")]},
+ tuning:{about:"Cents are hundredths of a semitone. Hold the first pitch in your head, then decide whether the second sits above or below it. Ignore loudness and tone.",
+  lv:["60 cents: more than half a semitone, clearly out.","35 cents: a sour note in a chord.","15 cents: a singer slightly off.","10 cents: what a tuner flags.","5 cents: near the limit of what most people hear."],
+  items:L=>{ const c=CENTS[L-1], f=262; return [1,-1].map(dir=>({id:String(dir),label:dir>0?`Higher (+${c} cents)`:`Lower (−${c} cents)`,what:dir>0?"The second note is sharp: it sits above the first.":"The second note is flat: it sits below the first.",
+    play:t=>{ note(f,t,1.1,0.3); note(f*Math.pow(2,dir*c/1200),t+1.3,1.2,0.3); return 2.6; }})); }},
+ reverb:{about:"RT60 is how long a reverb tail takes to fade away (by 60 dB). Listen after the chord stab and the pluck: how long does the space keep ringing?",
+  lv:["Dry, a small room (0.6 s) or a long hall (2.5 s).","Dry, 0.5 s, 1.5 s or 3 s: count the tail in your head.","0.3 to 3 s with no dry option.","Five decays between 0.2 and 3.5 s.","Six close decays; compare each with the dry reference."],
+  items:L=>DECAYS[L-1].map(d=>({id:String(d),label:d===0?"Dry":d+" s",what:d===0?"No reverb: the stab and pluck stop dead.":`${d<0.7?"A small room":d<1.6?"A hall":"A big hall or cathedral"}: the tail rings for about ${d} s.`,
+    play:t=>{ const s=ctx.createBufferSource(); s.buffer=d?assets.rev[d]:assets.hit; s.connect(bus); s.start(t); return Math.min(4.5,s.buffer.duration); }}))}
+};
+const STUDIO_BY_DAY=["mixed","level","stereo","dynamics","saturation","tuning","reverb"];
+const ALL_MODS=["degrees","intervals","chords","freq","camelot","level","stereo","dynamics","saturation","tuning","reverb"];
+/* accuracy needed to move up a level: 75% on levels 1–2 (a gentler start), then 85% (80% for the 6-question Harmonic mixing block).
+   Dropping a level takes under 50%, or under 40% on level 2. */
+const UP_AT={camelot:0.8};
+const upAt=(m,L)=>L<=2?0.75:(UP_AT[m]||0.85);
+const downAt=L=>L===2?0.4:0.5;
+function todaysPlan(){ return [{id:"degrees",min:4,n:12},{id:"intervals",min:4,n:12},{id:"chords",min:4,n:10},{id:"freq",min:6,n:10},{id:"camelot",min:3,n:6},{id:STUDIO_BY_DAY[NOW.getDay()],min:4,n:10}]; }
+function eqPlay(q,on){
+  ensureCtx(); markLive(on?"in":"out");
+  if(eq && eq.q===q){ eq.filter.gain.setTargetAtTime(on?q.g:0,ctx.currentTime,0.02); setStatus(on?"EQ in":"Bypass"); return; }
+  const t=start(); const s=ctx.createBufferSource(); s.buffer=q.src==="keys"?assets.keys:assets.groove; s.loop=true;
+  const f=ctx.createBiquadFilter(); f.type="peaking"; f.frequency.value=q.f; f.Q.value=1.41; f.gain.value=on?q.g:0;
+  const g=ctx.createGain(); g.gain.value=0.75;
+  s.connect(f); f.connect(g); g.connect(bus); s.start(t);
+  eq={q,filter:f,timer:setTimeout(stopAll,30000)}; markLive(on?"in":"out"); setStatus(on?"EQ in":"Bypass");
+}
+
+/* ---------- state + storage ---------- */
+const S={levels:{}, days:{}, seen:{}, freqSrc:"auto", run:null, view:"plan", storeMode:"local", sessionMs:0, lesson:null};
+const lvl=id=>Math.min(5,Math.max(1,S.levels[id]||1));
+let col=null, writeChain=Promise.resolve();
+function loadLocal(){ try{ const v=JSON.parse(localStorage.getItem("earlab.v1")||"null"); if(v){ S.levels=v.levels||{}; S.days=v.days||{}; S.seen=v.seen||{}; } }catch(e){} }
+function saveLocal(){ try{ localStorage.setItem("earlab.v1",JSON.stringify({levels:S.levels,days:S.days,seen:S.seen})); }catch(e){} }
+const levelsDoc=()=>({kind:"levels",levels:S.levels,seen:S.seen});
+try{ const f=localStorage.getItem("earlab.src"); if(f==="keys"||f==="groove") S.freqSrc=f; }catch(e){}
+function withTimeout(p,ms){ return Promise.race([p,new Promise(res=>setTimeout(()=>res(null),ms||10000))]); }
+async function initStore(){
+  loadLocal(); renderAll();
+  try{
+    if(!(window.claude && typeof window.claude.use==="function")) return;
+    const [db,user]=await Promise.all([withTimeout(window.claude.use("db")),withTimeout(window.claude.use("user"))]);
+    if(!db||!user) return;
+    const id=await withTimeout(user.id()); if(!id) return;
+    col=db.collection("data/users/"+id);
+    const snap=await withTimeout(col.get()); if(!snap) { col=null; return; }
+    const remote={levels:null,seen:null,days:{}};
+    // db snapshots are frozen: copy them, or the first level change after a block throws (strict mode) and the block never ends
+    snap.docs.forEach(d=>{ const raw=d.data(); if(!raw) return; const v=JSON.parse(JSON.stringify(raw)); if(v.kind==="levels"){ remote.levels=v.levels; remote.seen=v.seen||{}; } else if(v.kind==="day"&&v.date) remote.days[v.date]=v; });
+    // merge: remote wins, local-only days get pushed up; lessons seen anywhere count as seen
+    const localDays=S.days; S.days=Object.assign({},localDays,remote.days);
+    if(remote.levels){ S.levels=remote.levels; S.seen=Object.assign({},S.seen,remote.seen); } else if(Object.keys(S.levels).length) queueWrite("levels",levelsDoc());
+    Object.keys(localDays).forEach(k=>{ if(!remote.days[k]) queueWrite("d"+k,localDays[k]); });
+    S.storeMode="db"; saveLocal(); renderAll();
+  }catch(e){ col=null; }
+}
+function queueWrite(docId,data){ if(!col) return; const copy=JSON.parse(JSON.stringify(data)); writeChain=writeChain.then(()=>col.doc(docId).set(copy)).catch(()=>{}); }
+function persist(dayKey){ saveLocal(); if(col){ queueWrite("levels",levelsDoc()); if(dayKey&&S.days[dayKey]) queueWrite("d"+dayKey,S.days[dayKey]); } }
+function dayRec(){ if(!S.days[DATE]) S.days[DATE]={kind:"day",date:DATE,ms:0,blocks:{},rounds:0}; return S.days[DATE]; }
+
+/* ---------- flow ---------- */
+async function startBlock(idx){
+  const plan=todaysPlan(), b=plan[idx]; if(!b) return;
+  stopAll();
+  const stage=$("#stage"); stage.innerHTML=`<p class="eyebrow">Loading</p><h2 style="font-size:24px">Preparing audio…</h2><p class="note">Rendering the groove, keys and processors for today.</p>`;
+  await ensureCtx();
+  const L=lvl(b.id);
+  if(b.id==="dynamics") await compBuf(L);
+  if(b.id==="saturation") satBuf(L);
+  if(b.id==="reverb") await Promise.all(DECAYS[L-1].map(revBuf));
+  if(b.id==="mixed"){ await compBuf(lvl("dynamics")); satBuf(lvl("saturation")); await Promise.all(DECAYS[lvl("reverb")-1].map(revBuf)); }
+  const round=(dayRec().rounds||0);
+  S.run={idx, b, mod:b.id, L, rng:mulberry32(hashStr(DATE+"|"+b.id+"|"+round)), i:0, c:0, q:null, answered:false, t0:Date.now(), last:null, picked:null, per:{}, miss:{}, missIds:{}};
+  // first time at this level of this skill: the mini-lesson comes before question 1
+  if(LES[b.id] && !S.seen[b.id+":"+L]){ S.view="lesson"; S.lesson={mod:b.id,L,from:"start"}; renderAll(); return; }
+  S.view="drill"; nextQ();
+}
+function lessonStart(){
+  const ls=S.lesson; if(!ls) return; stopAll();
+  S.seen[ls.mod+":"+ls.L]=true; persist(null);
+  S.lesson=null;
+  if(ls.from==="result"){ S.view="result"; renderAll(); return; }
+  S.view="drill";
+  if(ls.from==="start"){ S.run.t0=Date.now(); nextQ(); } else renderDrill();
+}
+function nextQ(){
+  const R=S.run; stopAll();
+  if(R.i>=R.b.n){ endBlock(); return; }
+  let q=M[R.mod].gen(R.rng,R.L); if(q.answer===R.last) q=M[R.mod].gen(R.rng,R.L);
+  R.q=q; R.last=q.answer; R.answered=false; R.picked=null; renderDrill();
+}
+function answer(id){
+  const R=S.run; if(!R||R.answered) return;
+  R.answered=true; R.picked=id; const ok=id===R.q.answer; if(ok) R.c++; R.i++;
+  const lab=x=>{ const c=R.q.choices.find(y=>y.id===x); const l=c?(c.bd||(c.row?(c.row==="+"?"+":"−"):"")+c.label):x; return R.q.sub?M[R.q.sub].name+" "+l:l; };
+  const al=lab(R.q.answer); R.per[al]=R.per[al]||{c:0,n:0}; R.per[al].n++;
+  if(ok) R.per[al].c++; else { const k=al+"|"+lab(id); R.miss[k]=(R.miss[k]||0)+1;
+    // the same mix-up by answer ids, for the review lesson (Camelot key questions are reviewed as moves)
+    let a=R.q.answer, p=id; const ca=R.q.choices.find(c=>c.id===a), cp=R.q.choices.find(c=>c.id===id); if(ca&&ca.m&&cp&&cp.m){ a=ca.m; p=cp.m; }
+    const ki=(R.q.sub||R.mod)+"|"+a+"|"+p; R.missIds[ki]=(R.missIds[ki]||0)+1; }
+  renderDrill();
+}
+function endBlock(early){
+  const R=S.run; stopAll(); if(!R) return;
+  const n=R.answered?R.i:R.i; const ms=Date.now()-R.t0;
+  const day=dayRec(); day.ms=(day.ms||0)+ms;
+  const prev=day.blocks[R.mod]||{c:0,n:0}, miss=Object.assign({},prev.miss||{});
+  Object.entries(R.miss).forEach(([k,v])=>miss[k]=(miss[k]||0)+v);
+  day.blocks[R.mod]={c:prev.c+R.c,n:prev.n+n,level:R.L,done:(prev.done||false)||(!early||n>=R.b.n),miss};
+  let change=0; const acc=n?R.c/n:0;
+  if(R.mod!=="mixed" && n>=Math.min(8,R.b.n)){ if(acc>=upAt(R.mod,R.L)-1e-9&&R.L<5) change=1; else if(acc<downAt(R.L)&&R.L>1) change=-1; S.levels[R.mod]=R.L+change; }
+  persist(DATE);
+  S.view="result"; S.result={R,n,acc,change,ms}; S.run=null; renderAll();
+}
+
+/* ---------- render ---------- */
+function pips(L){ return `<span class="pips" aria-label="Level ${L} of 5">${[1,2,3,4,5].map(i=>`<i class="${i<=L?"on":""}"></i>`).join("")}</span>`; }
+function streak(){ let n=0; const d=new Date(NOW); if(!S.days[keyOf(d)]) d.setDate(d.getDate()-1); while(S.days[keyOf(d)]){ n++; d.setDate(d.getDate()-1); } return n; }
+function renderHeader(){
+  $("#dateline").textContent=`${WEEKDAY[NOW.getDay()]} · ${DATE}`;
+  $("#hdrStreak").textContent=streak();
+  $("#hdrMin").textContent=fmtT((S.days[DATE]&&S.days[DATE].ms)||0);
+}
+function renderPlan(){
+  const plan=todaysPlan(), day=S.days[DATE]||{blocks:{},ms:0}, total=plan.reduce((a,b)=>a+b.min,0);
+  const studio=M[plan[plan.length-1].id];
+  const firstOpen=plan.findIndex(b=>!(day.blocks[b.id]&&day.blocks[b.id].done));
+  const allDone=firstOpen===-1;
+  const rows=plan.map((b,i)=>{ const d=day.blocks[b.id], m=M[b.id];
+    const st=d&&d.n?`${d.c}/${d.n}`:"Start";
+    return `<button class="blk ${d&&d.done?"done":""} ${m.studio?"studio":""}" data-blk="${i}">
+      <span class="no">${String(i+1).padStart(2,"0")}</span>
+      <span><span class="nm">${esc(m.name)}</span><br><span class="ds">${esc(m.desc)}</span></span>
+      <span class="meta">${b.min} min · ${b.n} q · ${b.id==="mixed"?"mixed":pips(lvl(b.id))}</span>
+      <span class="st">${st}</span></button>`; }).join("");
+  const pct=Math.min(100,((day.ms||0)/(total*60000))*100);
+  $("#stage").innerHTML=`
+    <div class="planhead"><div><div class="eyebrow">Today's session · ${total} min</div><h2>${allDone?"Session complete":(["One","Two","Three","Four","Five","Six","Seven"][plan.length-1]||plan.length)+" blocks, one pass"}</h2></div>
+      <div class="note">Studio drill for ${WEEKDAY[NOW.getDay()]}: <b>${esc(studio.name)}</b></div></div>
+    <div class="minbar" aria-hidden="true"><i style="width:${pct}%"></i></div>
+    <div class="blocks">${rows}</div>
+    <div class="opts">
+      <div class="row">${allDone?`<button class="btn primary" id="extra">Extra round</button><span class="note">Fresh questions, same plan.</span>`:`<button class="btn primary" id="go">${firstOpen===0&&!day.ms?"Start session":"Continue with "+esc(M[plan[firstOpen].id].name)}</button>`}</div>
+      <div class="row"><span class="note">EQ source</span><div class="seg" role="group" aria-label="Frequency source">
+        ${[["auto","Auto"],["keys","Keys"],["groove","Groove"]].map(([k,l])=>`<button data-src="${k}" aria-pressed="${S.freqSrc===k}">${l}</button>`).join("")}</div></div>
+    </div>
+    <p class="note" style="margin:16px 0 0">Questions are generated from today's date, so every day brings a new set. Click any block to jump to it.</p>`;
+  document.querySelectorAll("[data-blk]").forEach(b=>b.onclick=()=>startBlock(+b.dataset.blk));
+  const go=$("#go"); if(go) go.onclick=()=>startBlock(firstOpen);
+  const ex=$("#extra"); if(ex) ex.onclick=()=>{ const d=dayRec(); d.rounds=(d.rounds||0)+1; Object.keys(d.blocks).forEach(k=>d.blocks[k].done=false); persist(DATE); renderAll(); };
+  document.querySelectorAll("[data-src]").forEach(b=>b.onclick=()=>{ S.freqSrc=b.dataset.src; try{localStorage.setItem("earlab.src",S.freqSrc)}catch(e){} renderPlan(); });
+}
+function choiceBtn(c,k,R){
+  let cls="ch"; if(R.answered){ if(c.id===R.q.answer) cls+=" right"; else if(c.id===R.picked) cls+=" wrong"; }
+  return `<button class="${cls}" data-ch="${esc(c.id)}" ${R.answered?"disabled":""}>${k?`<kbd>${k}</kbd>`:""}<b>${esc(c.label)}</b>${c.sub?`<small>${esc(c.sub)}</small>`:""}</button>`;
+}
+/* EQ-graph answer picker: log frequency axis 20 Hz–20 kHz, ±15 dB. Each band is a column you click;
+   when boosts and cuts are both in play, the top half of a column is its boost and the bottom half its cut. */
+let EQW=1000, EQX1=986; const EQH=290, EQX0=50, EQY0=16, EQY1=236, EQDB=15;
+const eqX=f=>EQX0+(Math.log10(f)-Math.log10(20))/3*(EQX1-EQX0);
+const eqY=db=>EQY0+(EQDB-db)/(2*EQDB)*(EQY1-EQY0);
+function eqCurve(f0,g,area){ let d=""; for(let i=0;i<=200;i++){ const f=20*Math.pow(1000,i/200), o=Math.log2(f/f0), db=g*Math.exp(-(o*o)/(2*0.42*0.42));
+  d+=(i?"L":"M")+eqX(f).toFixed(1)+" "+eqY(db).toFixed(1); } return area?d+`L${EQX1} ${eqY(0)}L${EQX0} ${eqY(0)}Z`:d; }
+function eqGraph(q,R){
+  // narrow screens get a narrower drawing so the graph keeps its height and its labels stay readable
+  const sw=($("#stage")&&$("#stage").clientWidth)||900; EQW=Math.round(Math.min(1000,Math.max(470,sw*1.3))); EQX1=EQW-14;
+  const g=q.gdb, pm=q.layout==="freqpm", y0=eqY(0), B=q.bands;
+  const fs=Math.min(24,Math.floor((eqX(1000)-eqX(500))*0.5)); // three mono digits fit inside one octave
+  const idOf=(f,s)=>pm?(s>0?"+":"-")+f:String(f);
+  const hgrid=[12,6,0,-6,-12].map(db=>`<line class="eqgl${db===0?" z":""}" x1="${EQX0}" x2="${EQX1}" y1="${eqY(db)}" y2="${eqY(db)}"/><text class="eqdb" x="${EQX0-10}" y="${eqY(db)+5}" text-anchor="end">${db>0?"+":""}${db}</text>`).join("");
+  const vgrid=[50,100,200,500,1000,2000,5000,10000].map(f=>`<line class="eqgl v" x1="${eqX(f)}" x2="${eqX(f)}" y1="${EQY0}" y2="${EQY1}"/>`).join("");
+  const cols=B.map((f,i)=>{ const xl=eqX(i?Math.sqrt(B[i-1]*f):20), xr=eqX(i<B.length-1?Math.sqrt(f*B[i+1]):20000), x=eqX(f);
+    const zones=(pm?[1,-1]:[1]).map(s=>{ const id=idOf(f,s), yA=pm&&s<0?y0:EQY0, yB=pm&&s>0?y0:EQY1;
+      const st=R.answered?(id===q.answer?" right":id===R.picked?" wrong":""):"";
+      return `<g class="eqb${st}" data-ch="${id}" data-f="${f}" tabindex="${R.answered?-1:0}" role="button" aria-label="${esc(fmtF(f)+" Hz"+(pm?(s>0?" boost":" cut"):"")+", "+BAND_DESC[f])}">
+        <rect class="eqhit" x="${xl.toFixed(1)}" y="${yA}" width="${(xr-xl).toFixed(1)}" height="${yB-yA}"/>
+        <path class="pv" d="${eqCurve(f,g*s)}"/><circle class="nd" cx="${x.toFixed(1)}" cy="${eqY(pm?g*s:0).toFixed(1)}" r="9"/></g>`; }).join("");
+    return zones+`<text class="eqf" x="${x.toFixed(1)}" y="${EQY1+28}" text-anchor="middle" style="font-size:${fs}px">${fmtF(f)}</text>`
+      +(!pm&&i<9?`<text class="eqk" x="${x.toFixed(1)}" y="${EQY0+20}" text-anchor="middle">${i+1}</text>`:""); }).join("");
+  let res="";
+  if(R.answered){ const curve=(id,cls)=>{ const f=+id.replace(/^[+-]/,""), s=id[0]==="-"?-1:1; return `<path class="eqa ${cls}" d="${eqCurve(f,g*s,true)}"/><path class="eqc ${cls}" d="${eqCurve(f,g*s)}"/>`; };
+    if(R.picked!==q.answer) res+=curve(R.picked,"wrong"); res+=curve(q.answer,"right"); }
+  return `<div class="eqwrap"><svg class="eq${R.answered?" done":""}" viewBox="0 0 ${EQW} ${EQH}" role="group" aria-label="EQ graph. Pick the band${pm?" and whether it is boosted or cut":" that is boosted"}.">
+    ${vgrid}${hgrid}<text class="eqdb" x="${EQX0-10}" y="${EQY1+28}" text-anchor="end">Hz</text>
+    ${pm?`<text class="eqside" x="${EQX1-8}" y="${EQY0+20}" text-anchor="end">BOOST</text><text class="eqside" x="${EQX1-8}" y="${EQY1-10}" text-anchor="end">CUT</text>`:""}
+    ${cols}${res}</svg>
+    <div class="eqinfo" id="eqinfo">${R.answered?(R.picked===q.answer?"Green: the EQ that was on.":"Green: the EQ that was on. Red dashed: your pick."):`Point at a band to see its curve, then click the one you hear${pm?": top half for a boost, bottom half for a cut":""}.`}</div></div>`;
+}
+function renderDrill(){
+  const R=S.run, q=R.q, m=M[R.mod];
+  let ch;
+  if(q.layout==="freq"||q.layout==="freqpm"){
+    ch=eqGraph(q,R);
+  } else {
+    ch=`<div class="choices">${q.choices.map((c,i)=>choiceBtn(c,i<9?i+1:"",R)).join("")}</div>`;
+  }
+  const ok=R.answered&&R.picked===q.answer;
+  let fb=`<div class="fb" aria-hidden="true"></div>`; R.rv=null;
+  if(R.answered){
+    const rv=q.review?q.review(R.picked):null; R.rv=rv;
+    fb=`<div class="fb ${ok?"ok":"no"}"><b>${ok?"Correct.":"Not quite."}</b> ${rv?"":esc(q.explain)}${rv?`
+      <dl class="rv">${rv.lines.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>
+      <div class="sounds rvs">${rv.sounds.map((s,i)=>`<button class="snd sm" data-rv="${i}">${PLAY}${esc(s.label)}</button>`).join("")}</div>`:""}</div>`;
+  }
+  const qn=Math.min(R.i+(R.answered?0:1),R.b.n);
+  $("#stage").innerHTML=`
+    <div class="dtop"><div class="row"><h2>${esc(m.name)}</h2>${R.mod==="mixed"?`<span class="chip m">review</span>`:`<span class="chip">Level ${R.L}</span>`}</div>
+      <div class="dstats"><span>Q <b>${qn}</b>/${R.b.n}</span><span>Score <b>${R.c}</b></span><span><b id="btimer">0:00</b> / ${R.b.min}:00</span></div></div>
+    ${R.i===0&&!R.answered?`<div class="tip">${esc(m.tip)}</div>`:""}
+    <p class="prompt">${esc(q.prompt)}</p>
+    <div class="sounds">${q.sounds.map((s,i)=>`<button class="snd" data-snd="${i}" data-id="${s.id||""}">${s.id==="stop"?"":PLAY}${esc(s.label)}</button>`).join("")}</div>
+    <div class="status" id="status"></div>
+    ${ch}
+    ${fb}
+    <div class="dact"><div class="row">
+        <button class="btn primary" id="next" ${R.answered?"":"disabled"}>${R.i>=R.b.n?"Finish block":"Next"}</button>
+        <button class="btn ghost" id="endb">End block</button>${LES[R.mod]?`<button class="btn ghost" id="lsOpen">Lesson</button>`:""}</div>
+      <span class="keys"><kbd>Space</kbd> play · <kbd>1</kbd>–<kbd>9</kbd> answer · <kbd>Enter</kbd> next${R.answered?" · replay to hear it again":""}</span></div>`;
+  document.querySelectorAll("[data-snd]").forEach(b=>b.onclick=()=>{ q.sounds[+b.dataset.snd].fn(); });
+  document.querySelectorAll("[data-ch]").forEach(b=>b.onclick=()=>answer(b.dataset.ch));
+  document.querySelectorAll("[data-rv]").forEach(b=>b.onclick=()=>{ R.rv.sounds[+b.dataset.rv].fn(); });
+  document.querySelectorAll(".eqb").forEach(g=>{ const show=()=>{ const f=+g.dataset.f, info=$("#eqinfo"); if(info&&!R.answered) info.textContent=`${fmtF(f)} Hz${q.layout==="freqpm"?(g.dataset.ch[0]==="-"?" cut":" boost"):""} · ${BAND_DESC[f]}. ${BAND_TIP[f]}`; };
+    g.addEventListener("mouseenter",show); g.addEventListener("focus",show);
+    g.addEventListener("keydown",e=>{ if(e.key==="Enter"&&!R.answered){ e.preventDefault(); e.stopPropagation(); answer(g.dataset.ch); } }); });
+  $("#next").onclick=nextQ;
+  $("#endb").onclick=()=>endBlock(true);
+  const lo=$("#lsOpen"); if(lo) lo.onclick=()=>{ stopAll(); S.lesson={mod:R.mod,L:R.L,from:"drill"}; S.view="lesson"; renderAll(); };
+  tick();
+}
+function renderResult(){
+  const {R,n,acc,change,ms}=S.result, m=M[R.mod], plan=todaysPlan(), nxt=R.idx+1<plan.length?R.idx+1:-1;
+  const msg=R.mod==="mixed"?`Review block: levels unchanged.`:change>0?`Level ${R.L} → ${R.L+1}. Tomorrow gets harder.`:change<0?`Level ${R.L} → ${R.L-1}. Consolidate, then climb back.`:n<Math.min(8,R.b.n)?`Too few answers to move the level.`:`Holding at level ${R.L}. ${Math.round(upAt(R.mod,R.L)*100)}% moves you up.`;
+  $("#stage").innerHTML=`<div class="result">
+    <div class="eyebrow">${esc(m.name)} · ${fmtT(ms)}</div>
+    <div class="big mono">${R.c}/${n}</div>
+    <div class="note">${n?Math.round(acc*100):0}% correct</div>
+    <div class="lvmsg ${change>0?"up":change<0?"down":""}">${esc(msg)}</div>
+    ${breakdown(R)}
+    ${reviewHTML(R,n,acc)}
+    <div class="row">${nxt>=0?`<button class="btn primary" id="nb">Next: ${esc(M[plan[nxt].id].name)}</button>`:""}<button class="btn ${nxt>=0?"":"primary"}" id="pl">Back to today's plan</button></div></div>`;
+  const nb=$("#nb"); if(nb) nb.onclick=()=>startBlock(nxt);
+  $("#pl").onclick=()=>{ S.view="plan"; renderAll(); };
+  document.querySelectorAll("[data-rp]").forEach(b=>b.onclick=()=>{ const [i,w]=b.dataset.rp.split("|"), pr=S.review[+i]; const t=start();
+    if(w==="A") pr.A.play(t); else if(w==="P") pr.P.play(t); else { const d=pr.A.play(t); sched(pr.A.label,t); pr.P.play(t+d+0.4); sched(pr.P.label,t+d+0.4); } });
+  document.querySelectorAll("[data-rd]").forEach(b=>b.onclick=()=>{ S.reviewDemo[+b.dataset.rd].play(start()); });
+  const rl=$("#rvLesson"); if(rl) rl.onclick=()=>{ stopAll(); S.lesson={mod:R.mod,L:R.L,from:"result"}; S.view="lesson"; renderAll(); };
+}
+function breakdown(R){
+  const per=Object.entries(R.per).sort((a,b)=>a[1].c/a[1].n-b[1].c/b[1].n||b[1].n-a[1].n);
+  const miss=Object.entries(R.miss).sort((a,b)=>b[1]-a[1]).slice(0,6);
+  if(!per.length) return "";
+  return `<div class="bdwrap">
+    <div><div class="eyebrow">By answer · weakest first</div>
+      <div class="bd">${per.map(([k,v])=>{ const a=v.c/v.n; return `<span class="${a<0.5?"lo":a>=0.85?"hi":""}"><b>${esc(k)}</b> ${v.c}/${v.n}</span>`; }).join("")}</div></div>
+    ${miss.length?`<div><div class="eyebrow">Mix-ups</div><ul class="mix">${miss.map(([k,n])=>{ const [a,p]=k.split("|"); return `<li>Was <b>${esc(a)}</b>, you heard <b>${esc(p)}</b>${n>1?` <span class="mono">×${n}</span>`:""}</li>`; }).join("")}</ul></div>`:`<div><div class="eyebrow">Mix-ups</div><p class="note" style="margin:4px 0 0">None this block.</p></div>`}
+  </div>`;
+}
+function renderProgress(){
+  const s=streak(); let wk=0; const d=new Date(NOW);
+  for(let i=0;i<7;i++){ const r=S.days[keyOf(d)]; if(r) wk+=r.ms||0; d.setDate(d.getDate()-1); }
+  // heat map: 8 weeks, Monday rows first
+  const startD=new Date(NOW); const dow=(startD.getDay()+6)%7; startD.setDate(startD.getDate()-dow-49);
+  let cells="";
+  for(let i=0;i<56;i++){ const c=new Date(startD); c.setDate(startD.getDate()+i); const k=keyOf(c);
+    if(c>NOW && k!==DATE){ cells+=`<i class="pad"></i>`; continue; }
+    const r=S.days[k]; let cl=""; if(r){ const mins=(r.ms||0)/60000; cl=mins>=20?"l3":mins>=10?"l2":"l1"; }
+    cells+=`<i class="${cl}${k===DATE?" today":""}" title="${k}${r?": "+fmtT(r.ms||0):""}"></i>`; }
+  // accuracy per module over last 14 days
+  const acc={}; const d2=new Date(NOW);
+  for(let i=0;i<14;i++){ const r=S.days[keyOf(d2)]; if(r) Object.entries(r.blocks||{}).forEach(([k,v])=>{ acc[k]=acc[k]||{c:0,n:0}; acc[k].c+=v.c; acc[k].n+=v.n; }); d2.setDate(d2.getDate()-1); }
+  const any=Object.keys(S.days).length>0;
+  $("#progress").innerHTML=`<h3>Progress</h3>
+    <div class="streak"><div><b class="mono">${s}</b><small>day streak</small></div><div><b class="mono">${Math.round(wk/60000)}</b><small>minutes, last 7 days</small></div></div>
+    <div class="heat" aria-label="Practice over the last 8 weeks">${cells}</div>
+    ${any?"":`<p class="note" style="margin:10px 0 0">Your first block fills today's square. Twenty minutes or more makes it solid.</p>`}
+    <div class="sep"></div>
+    <div class="eyebrow" style="margin-bottom:4px">Levels · 14-day accuracy</div>
+    <div class="lv">${ALL_MODS.map(k=>`<span>${esc(M[k].name)}</span>${pips(lvl(k))}<span class="acc">${acc[k]&&acc[k].n?Math.round(acc[k].c/acc[k].n*100)+"%":"–"}</span>`).join("")}</div>
+    <p class="store">${S.storeMode==="db"?"Saved to your account, synced across devices.":"Saved in this browser."}</p>`;
+}
+function renderFmap(){
+  $("#fmap").innerHTML=[31,63,125,250,500,1000,2000,4000,8000,16000].map(f=>`<tr><td>${fmtF(f)} Hz</td><td><b>${esc(BAND_DESC[f])}</b><br>${esc(BAND_TIP[f])}</td></tr>`).join("");
+}
+function renderCwheel(){
+  $("#cwheel").innerHTML=CAM_A.map((_,i)=>`<tr><td>${i+1}</td><td><b>${i+1}A</b>${esc(CAM_A[i])} minor</td><td><b>${i+1}B</b>${esc(CAM_B[i])} major</td></tr>`).join("");
+}
+function renderLesson(){
+  const {mod,L,from}=S.lesson, ls=LES[mod], m=M[mod];
+  // "new" compares option keys, so a level-4 boost at a band you already knew isn't flagged as new
+  const kk=x=>x.key||x.id, items=ls.items(L), prevSet=L>1&&!ls.ab?new Set(ls.items(L-1).map(kk)):null;
+  const isNew=it=>!!prevSet&&!prevSet.has(kk(it));
+  S.lesson.items=items;
+  const go=from==="start"?"Start the drill":from==="result"?"Back to the results":"Back to the question";
+  $("#stage").innerHTML=`<div class="lesson">
+    <div class="eyebrow">Lesson · ${esc(m.name)} · level ${L} of 5</div>
+    <h2>${from==="start"&&L>1?"New level: ":""}${esc(m.name)}, level ${L}</h2>
+    <p class="lsabout">${esc(ls.about)}</p>
+    <div class="lsfocus"><div class="eyebrow">This level</div><p>${esc(ls.lv[L-1])}</p></div>
+    <div class="eyebrow">${ls.ab?"Hear the difference":"Listen to every answer"}${items.some(isNew)?" · new ones are marked":""}</div>
+    <div class="exgrid">${items.map((it,i)=>`<button class="ex" data-ex="${i}">${PLAY}<span><b>${esc(it.label)}</b>${isNew(it)?"<em>New</em>":""}<small>${esc(it.what)}</small></span></button>`).join("")}</div>
+    <div class="status" id="status"></div>
+    <div class="row"><button class="btn primary" id="lsGo">${go}</button></div></div>`;
+  document.querySelectorAll("[data-ex]").forEach(b=>b.onclick=()=>{ items[+b.dataset.ex].play(start()); });
+  $("#lsGo").onclick=lessonStart;
+  if($("#stage").getBoundingClientRect().top<0) $("#stage").scrollIntoView({block:"start"});
+}
+/* after a block that missed the level-up mark: the top mix-ups side by side, plus the level's listening focus */
+function reviewHTML(R,n,acc){
+  const failed=R.mod==="mixed"?Object.keys(R.missIds).length>0:(n>0&&acc<upAt(R.mod,R.L)-1e-9);
+  if(!failed) return "";
+  S.review=[]; S.reviewDemo=[];
+  const cards=Object.entries(R.missIds).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([k,cnt])=>{
+    const [mod,a,p]=k.split("|"), ls=LES[mod]; if(!ls||ls.ab) return "";
+    const its=ls.items(mod===R.mod?R.L:lvl(mod)), A=its.find(x=>x.id===a), P=its.find(x=>x.id===p); if(!A||!P) return "";
+    const i=S.review.length; S.review.push({A,P});
+    return `<div class="rvcard"><div class="rvhead">Was <b>${esc(A.label)}</b>, you heard <b>${esc(P.label)}</b>${cnt>1?` <span class="mono">×${cnt}</span>`:""}${R.mod==="mixed"?` <span class="note">· ${esc(M[mod].name)}</span>`:""}</div>
+      <dl class="rv"><dt>${esc(A.label)}</dt><dd>${esc(A.what)}</dd><dt>${esc(P.label)}</dt><dd>${esc(P.what)}</dd></dl>
+      <div class="sounds rvs"><button class="snd sm" data-rp="${i}|AP">${PLAY}One after the other</button><button class="snd sm" data-rp="${i}|A">${PLAY}${esc(A.label)}</button><button class="snd sm" data-rp="${i}|P">${PLAY}${esc(P.label)}</button></div></div>`; }).join("");
+  const ls=LES[R.mod];
+  const demos=ls&&ls.ab?ls.items(R.L):[]; S.reviewDemo=demos;
+  return `<section class="review"><h3>Review lesson</h3>
+    <p class="note" style="margin:0">${R.mod==="mixed"?"The mix-ups from today's studio review, side by side.":`You needed ${Math.round(upAt(R.mod,R.L)*100)}% to move up. Listen through what tripped you up below. Tomorrow brings new questions, or run an Extra round today.`}</p>
+    ${ls?`<div class="lsfocus"><div class="eyebrow">How to listen at level ${R.L}</div><p>${esc(ls.lv[R.L-1])}</p></div>`:""}
+    ${cards}
+    ${demos.length?`<div class="sounds">${demos.map((d,i)=>`<button class="snd sm" data-rd="${i}">${PLAY}${esc(d.label)}</button>`).join("")}</div><div class="status" id="status"></div>`:`<div class="status" id="status"></div>`}
+    ${ls?`<div class="row"><button class="btn" id="rvLesson">Open the full level ${R.L} lesson</button></div>`:""}</section>`;
+}
+function renderAll(){
+  renderHeader(); renderProgress();
+  if(S.view==="plan") renderPlan(); else if(S.view==="result") renderResult(); else if(S.view==="lesson"&&S.lesson) renderLesson(); else if(S.view==="drill"&&S.run) renderDrill();
+}
+function tick(){ const el=$("#btimer"); if(el&&S.run){ el.textContent=fmtT(Date.now()-S.run.t0); const day=S.days[DATE]; $("#hdrMin").textContent=fmtT(((day&&day.ms)||0)+(Date.now()-S.run.t0)); } }
+setInterval(tick,1000);
+
+document.addEventListener("keydown",e=>{
+  if(S.view!=="drill"||!S.run||e.target.closest("input,textarea,select")) return;
+  const R=S.run;
+  if(e.code==="Space"){ e.preventDefault(); R.q.sounds[0].fn(); }
+  else if(e.key==="Enter"){ if(R.answered){ e.preventDefault(); nextQ(); } }
+  else if(/^[1-9]$/.test(e.key) && R.q.layout!=="freqpm"){ const c=R.q.choices[+e.key-1]; if(c) answer(c.id); }
+});
+
+renderFmap(); renderCwheel();
+initStore();
+})();
+</script>

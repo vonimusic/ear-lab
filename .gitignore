@@ -1,0 +1,15 @@
+# Wrangler (Cloudflare) local cache
+.wrangler/
+node_modules/
+
+# old app copy kept locally, not part of the project
+page.html
+
+# the sample curator's catalog of a personal library stays local (paths, file names, licences)
+samples/catalog/
+
+# OS / editor
+Thumbs.db
+desktop.ini
+.DS_Store
+*.swp
