@@ -440,7 +440,7 @@ table.fmap{width:100%;border-collapse:collapse;font-size:13.5px}
         </section>
         <section class="panel">
           <h3>How it adapts</h3>
-          <p class="note">Score 75% on levels 1–2, then 85% (80% in Harmonic mixing), and the skill moves up a level. Under 50% (40% on level 2) it steps back. Each new level opens with a lesson; a block that misses the mark ends with a review. Use headphones for stereo, reverb and the 31 Hz and 16 kHz bands.</p>
+          <p class="note">Score 75% on levels 1–2, then 80% (10 of 12, 8 of 10), and the skill moves up a level. Under 50% (40% on level 2) it steps back. Each new level opens with a lesson; a block that misses the mark ends with a review. Use headphones for stereo, reverb and the 31 Hz and 16 kHz bands.</p>
         </section>
       </aside>
     </div>
@@ -720,7 +720,7 @@ function chordDiff(a,b,rn){
     else if(!x&&y) parts.push(`no ${nm(y)}`); });
   return `${CH[a][0]} has ${parts.join("; ")}.`;
 }
-const CH_SETS=[["maj","min"],["maj","min","dim","aug"],["maj","min","dim","aug","sus2","sus4","maj7","dom7","m7","six","add9"],
+const CH_SETS=[["maj","min"],["maj","min","dim","aug"],["maj","min","dim","aug","sus2","sus4","maj7","dom7","m7"],
   ["maj","min","dim","aug","sus4","maj7","dom7","m7","m7b5","six","m6","add9","sus7"],
   ["maj7","dom7","m7","m7b5","dim7","mmaj7","six","m6","add9","maj9","dom9","m9","sus7","dom7s9","dom7b9","dom13"]];
 /* would this inversion of chord t (bass = tone inv) be the same notes as another chord in the set, in root position on that bass? (Am7/C = C6) */
@@ -732,7 +732,7 @@ function chAmbiguous(t,inv,set){
 const BAND_DESC={31:"Sub rumble",63:"Sub · kick weight",125:"Bass body",250:"Warmth · mud",500:"Boxy",1000:"Honk · nasal",2000:"Presence · bite",4000:"Edge · harsh",8000:"Sibilance · crisp",16000:"Air"};
 const BAND_TIP={31:"Felt more than heard; small speakers can't play it. Cut it on almost everything but kick and sub.",63:"Kick thump, 808 fundamental. Where the sub lives.",125:"Bass guitar and synth bass body, low male vocal chest.",250:"Fullness or mud. The usual cut on guitars, pads and vocals.",500:"Cardboard, boxy tone. Small cuts open up a busy mix.",1000:"Honk and nasal tone, the middle of the telephone band. A boost sounds like a voice through a cheap speaker.",2000:"Bite and attack. Vocal intelligibility, guitar pick.",4000:"Edge and harshness. The ear is most sensitive around here, so boosts tire it fast.",8000:"Sibilance, hi-hat sizzle, de-esser territory.",16000:"Air and sheen. Gentle shelves, never surgical."};
 const FREQ_CFG=[{bands:[125,1000,8000],g:15,pm:false,src:"keys"},{bands:[125,500,2000,8000],g:12,pm:false,src:"keys"},
-  {bands:[63,125,250,500,1000,2000,4000,8000],g:9,pm:false,src:"groove"},{bands:[63,125,250,500,1000,2000,4000,8000,16000],g:9,pm:true,src:"groove"},
+  {bands:[63,125,250,500,1000,2000,4000,8000],g:12,pm:false,src:"groove"},{bands:[63,125,250,500,1000,2000,4000,8000,16000],g:9,pm:true,src:"groove"},
   {bands:[31,63,125,250,500,1000,2000,4000,8000,16000],g:6,pm:true,src:"groove"}];
 const DIFFS=[4,2.5,1.5,1,0.5], RATIOS=[20,12,5,3,2], DRIVES=[10,6,3,2,1.4], CENTS=[60,35,15,10,5];
 const PANS=[[-1,0,1],[-1,-.5,0,.5,1],[-1,-.66,-.33,0,.33,.66,1],[-1,-.75,-.5,-.25,0,.25,.5,.75,1],[-1,-.8,-.6,-.4,-.2,0,.2,.4,.6,.8,1]];
@@ -829,6 +829,8 @@ const M={
  degrees:{name:"Scale degrees",desc:"Hear the key, name the note's function",
   tip:"Sing 1 right after the cadence, then walk up the scale until you reach the note. If it is near the top, walk down from the high 1 instead. Then feel where it wants to go: 7 pulls up to 1, 4 leans down to 3.",
   gen(r,L){ const tonic=55+Math.floor(r()*10), set=DEG_SETS[L-1], s=pick(r,set), key=ROOT_NAME[tonic%12];
+   // from level 3 the target can sound an octave below or above, so the job of the note is heard, not its distance from 1
+   const oct=L>=3?pick(r,[0,0,-12,12]):0, tgt=tonic+s+oct;
    const sp=x=>spell(key,x,DEG_LET[x]), scale=[0,2,4,5,7,9,11].map(sp).join(" ");
    const cad=t=>{ [[0,4,7],[0,5,9],[-1,2,7],[0,4,7]].forEach((c,i)=>{ chord(c.map(x=>tonic+x),t+i*0.6,0.75); note(m2f(tonic-12+[0,5,7,0][i]),t+i*0.6,0.75,0.12); }); };
    const I=t=>{ chord([tonic,tonic+4,tonic+7],t,1.0); note(m2f(tonic-12),t,1.0,0.12); };
@@ -836,15 +838,15 @@ const M={
    return {prompt:`Key of ${key} major (${scale}). After the I–IV–V–I cadence, which scale degree is the last note?`,
     review(p){ const pi=+p, d=DEG[s];
      const lines=[["Answer",`${d.l} · ${d.n} · ${d.fn}: ${sp(s)}`],
-                  ["From the tonic",s===0?`${key} itself`:`${ivLong(s)} above ${key} (${s} semitone${s>1?"s":""})`],
+                  ["From the tonic",(s===0?`${key} itself`:`${ivLong(s)} above ${key} (${s} semitone${s>1?"s":""})`)+(oct?`, played an octave ${oct>0?"higher":"lower"}`:"")],
                   ["Tendency",d.t]];
      const sounds=[{label:"Hear it resolve",fn:()=>{const t=start(); I(t); note(m2f(tonic+s),t+1.1,0.9,0.3); note(m2f(tonic+d.res),t+2.0,1.6,0.3); sched(d.l+" → "+DEG[d.res%12].l,t+1.1);}}];
      if(pi!==s){ const g=Math.abs(pi-s);
        lines.splice(1,0,["You chose",`${DEG[pi].l} · ${DEG[pi].n} · ${DEG[pi].fn}: ${sp(pi)}, a ${ivLong(g)} ${pi>s?"too high":"too low"}`]);
        sounds.push({label:"Correct over I",fn:()=>over(start(),s)},{label:"Yours over I",fn:()=>over(start(),pi)}); }
      return {lines,sounds}; },
-    sounds:[{label:"Cadence + note",fn:()=>{const t=start(); cad(t); note(m2f(tonic+s),t+2.7,1.8,0.3); sched("Cadence…",t); sched("Target note",t+2.7);}},
-            {label:"Note only",fn:()=>{const t=start(); note(m2f(tonic+s),t,1.8,0.3);}},
+    sounds:[{label:"Cadence + note",fn:()=>{const t=start(); cad(t); note(m2f(tgt),t+2.7,1.8,0.3); sched("Cadence…",t); sched("Target note",t+2.7);}},
+            {label:"Note only",fn:()=>{const t=start(); note(m2f(tgt),t,1.8,0.3);}},
             {label:"Tonic",fn:()=>{const t=start(); note(m2f(tonic),t,1.8,0.3);}}],
     choices:set.map(x=>({id:String(x),label:DEG[x].l,sub:DEG[x].n})), answer:String(s),
     explain:`${DEG[s].l} (${DEG[s].n}): ${sp(s)} in ${key} major.`};
@@ -852,10 +854,19 @@ const M={
  intervals:{name:"Intervals",desc:"Melodic and harmonic, up to compound",
   tip:"First decide small, medium or large, then listen to the character. 3rds and 6ths sound sweet; 4ths, 5ths and octaves sound open and hollow; 2nds and 7ths sound tense; the tritone sounds unstable. If you are unsure, sing the two notes back.",
   gen(r,L){ const root=50+Math.floor(r()*12), set=IV_SETS[L-1], s=pick(r,set);
-   let dir=L<=3?"asc":L===4?pick(r,["asc","desc"]):pick(r,["asc","desc","harm"]); if(s>12&&dir==="desc") dir="asc"; // L1–3 ascending only
-   const play=(t,d)=>{ const v=0.3; if(d==="harm"){chord([root,root+s],t,1.8);} else if(d==="asc"){note(m2f(root),t,1.1,v);note(m2f(root+s),t+0.75,1.4,v);} else {note(m2f(root+s),t,1.1,v);note(m2f(root),t+0.75,1.4,v);} };
-   const dl={asc:"Ascending",desc:"Descending",harm:"Harmonic"}[dir];
+   // L1–4 ascending only; falling and harmonic intervals arrive together at L5 (compound ones never fall)
+   let dir=L<=4?"asc":pick(r,["asc","desc","harm"]); if(s>12&&dir==="desc") dir="asc";
+   const play=(t,d,x)=>{ const v=0.3; x=x==null?s:x; if(d==="harm"){chord([root,root+x],t,1.8);} else if(d==="asc"){note(m2f(root),t,1.1,v);note(m2f(root+x),t+0.75,1.4,v);} else {note(m2f(root+x),t,1.1,v);note(m2f(root),t+0.75,1.4,v);} };
+   const dl={asc:"Ascending",desc:"Descending",harm:"Harmonic"}[dir], cap=x=>x[0].toUpperCase()+x.slice(1), st=x=>`${x} semitone${x>1?"s":""}`;
    return {prompt:`${dl} interval. Name it.`,
+    review(p){ const pi=+p;
+     const lines=[["Answer",`${cap(IV[s][1])}, ${st(s)}. ${IV_CHAR[s]}`]];
+     const sounds=[{label:"Hear it again",fn:()=>play(start(),dir)}];
+     if(pi!==s){ const d=Math.abs(pi-s);
+       lines.push(["You chose",`${cap(IV[pi][1])}, ${st(pi)}: ${st(d)} too ${pi>s?"wide":"narrow"}. ${IV_CHAR[pi]}`]);
+       sounds.push({label:"Correct → yours",fn:()=>{ const t=start(); play(t,dir,s); play(t+2.4,dir,pi); sched(IV[s][0],t); sched(IV[pi][0],t+2.4); sched("",t+4.4); }},
+                   {label:"Yours",fn:()=>play(start(),dir,pi)}); }
+     return {lines,sounds}; },
     sounds:[{label:"Play",fn:()=>play(start(),dir)},{label:"Together",fn:()=>play(start(),"harm")}],
     choices:set.map(x=>({id:String(x),label:IV[x][0],sub:x+(x>1?" semitones":" semitone")})), answer:String(s),
     explain:`${IV[s][1][0].toUpperCase()+IV[s][1].slice(1)}, ${s} semitone${s>1?"s":""} (${dir==="desc"?`${NOTE_NAMES[(root+s)%12]} down to ${NOTE_NAMES[root%12]}`:dir==="harm"?`${NOTE_NAMES[root%12]} and ${NOTE_NAMES[(root+s)%12]} together`:`${NOTE_NAMES[root%12]} up to ${NOTE_NAMES[(root+s)%12]}`}). ${IV_CHAR[s]}`};
@@ -901,6 +912,15 @@ const M={
     layout:cfg.pm?"freqpm":"freq", bands:cfg.bands, gdb:cfg.g,
     sounds:[{id:"in",label:"EQ in",fn:()=>eqPlay(q,true)},{id:"out",label:"Bypass",fn:()=>eqPlay(q,false)},{id:"stop",label:"Stop",fn:stopAll}],
     choices, answer:cfg.pm?(sign>0?"+":"-")+f:String(f),
+    review(p){ const ps=p[0]==="-"?-1:1, pf=+String(p).replace(/^[+-]/,""), sg=v=>v>0?"+":"−";
+     const lines=[["Answer",`${sg(sign)}${cfg.g} dB at ${fmtF(f)} Hz: ${BAND_DESC[f].toLowerCase()}. ${BAND_TIP[f]}`]];
+     const sounds=[{label:"Hear it again",fn:()=>lsFreqDemo(f,g,src,start())}];
+     if(p!==this.answer){ const oct=Math.round(Math.log2(pf/f)), why=[];
+       if(pf!==f) why.push(`${Math.abs(oct)} octave${Math.abs(oct)>1?"s":""} too ${oct>0?"high":"low"}`);
+       if(cfg.pm && ps!==sign) why.push(pf===f?(sign>0?"the right band, but it was a boost, not a cut":"the right band, but it was a cut, not a boost"):(sign>0?"and it was a boost, not a cut":"and it was a cut, not a boost"));
+       lines.push(["You chose",`${cfg.pm?sg(ps):""}${fmtF(pf)} Hz, ${BAND_DESC[pf].toLowerCase()}: ${why.join(" ")}. ${BAND_TIP[pf]}`]);
+       sounds.push({label:"Yours",fn:()=>lsFreqDemo(pf,cfg.g*ps,src,start())}); }
+     return {lines,sounds}; },
     explain:`${sign>0?"+":"−"}${cfg.g} dB at ${fmtF(f)} Hz: ${BAND_DESC[f].toLowerCase()}. ${BAND_TIP[f]}`};
   }},
  camelot:{name:"Harmonic mixing",desc:"Camelot moves: 7A→8A, 7A→6A, 7A→7B, diagonals, boosts",
@@ -1048,7 +1068,7 @@ const LES={
  degrees:{about:"A scale degree names a note by its job in the key. The I–IV–V–I cadence sets home (1); then you judge where the last note sits against it. Stable notes (1, 3, 5) feel at rest; the others lean toward a neighbour.",
   lv:["Only the three notes of the home chord. 1 sounds finished, 3 is sweet and settled a little above it, and 5 is open and strong, higher still. Sing 1 after the cadence and ask whether the note is on it, a little above it or well above it.",
       "Major pentatonic: 2 and 6 join 1, 3 and 5, with no half steps yet. 2 sits a step above home and wants to fall back to 1; 6 floats a step above 5 and wants to sink onto it. The usual mix-ups are 2 with 3 and 6 with 5: sing up from 1 and count the steps.",
-      "The full major scale: 4 and 7 arrive, the two notes with the strongest pull. 7 leans hard up to 1 and 4 sags down onto 3; each sits a half step from the note it wants. If a note sounds itchy, it is probably one of these two.",
+      "The full major scale: 4 and 7 arrive, the two notes with the strongest pull. 7 leans hard up to 1 and 4 sags down onto 3; each sits a half step from the note it wants. If a note sounds itchy, it is probably one of these two. From this level the note can also sound an octave below or above the home chord: name its job in the key, not its distance from 1.",
       "♭3 and ♭7 join, borrowed from minor and the blues. Each sits a half step below a note you know: ♭3 sounds bluesy and sinks to 2, where 3 sounds settled; ♭7 sounds like a rock riff and drops to 6, where 7 pushes up to 1. If the note sounds bluesy and wants to fall, pick the flat one.",
       "All 12 notes: ♭2, ♯4 and ♭6 join, the darkest and least stable. ♭2 falls to 1, ♯4 climbs to 5 and ♭6 sighs down to 5. Each sits a half step from a note you know, so name that neighbour first, then decide which side of it you are on."],
   items:L=>DEG_SETS[L-1].map(x=>({id:String(x),label:`${DEG[x].l} · ${DEG[x].n}`,what:`${DEG[x].fn}. ${DEG[x].t}`,
@@ -1057,23 +1077,28 @@ const LES={
   lv:["Three very different sizes, all going up: the major 3rd (bright and sweet, the start of a major chord), the perfect 5th (hollow and strong, the power-chord sound) and the octave (the same note, higher). Ask first whether the jump is small, medium or large.",
       "The minor 3rd and the perfect 4th join. The minor 3rd is the darker sibling of the major 3rd, one semitone smaller. The 4th is open and sounds like it wants to keep going; the 5th, one step wider, sounds settled.",
       "The major 2nd and major 6th join, still going up. The major 2nd is one scale step, the smallest gap so far. The major 6th is a wide, warm leap between the 5th and the octave: sweeter than the 5th and clearly short of the same note again.",
-      "The biggest step up: five new intervals (m2, tritone, m6, m7, M7) and falling intervals arrive together. Pair each new one with its neighbour: m2 with M2, the tritone with the 4th and 5th, m6 with M6, m7 and M7 with the octave. For a falling interval, press Together or sing it back upward, then name the size.",
-      "Harmonic intervals (both notes at once) and compound intervals beyond the octave join; compound ones only go up or sound together. For a harmonic pair, judge how smooth or rough it sounds: octaves, 5ths and 4ths blend, 3rds and 6ths are sweet, 2nds, 7ths and the tritone rub. For a compound interval, drop the top note an octave in your head: a 10th is a 3rd plus an octave."],
+      "The biggest step up: five new intervals (m2, tritone, m6, m7, M7) arrive, all still going up. Pair each new one with its neighbour: m2 with M2, the tritone with the 4th and 5th, m6 with M6, m7 and M7 with the octave.",
+      "Three new ways to hear them: falling intervals, harmonic intervals (both notes at once) and compound intervals beyond the octave, which only go up or sound together. For a falling interval, press Together or sing it back upward, then name the size. For a harmonic pair, judge how smooth or rough it sounds: octaves, 5ths and 4ths blend, 3rds and 6ths are sweet, 2nds, 7ths and the tritone rub. For a compound interval, drop the top note an octave in your head: a 10th is a 3rd plus an octave."],
   items:L=>IV_SETS[L-1].map(s=>({id:String(s),label:IV[s][0],what:`${IV[s][1][0].toUpperCase()+IV[s][1].slice(1)}, ${s} semitone${s>1?"s":""}. ${IV_CHAR[s]}`,
-    play:t=>{ note(m2f(57),t,1.0,0.3); note(m2f(57+s),t+0.75,1.3,0.3); return 2.1; }}))},
+    play:t=>{ note(m2f(57),t,1.0,0.3); note(m2f(57+s),t+0.75,1.3,0.3);
+      if(L<5) return 2.1;
+      // level 5 also asks falling and harmonic intervals: rising, then falling (not for compound), then together
+      let t2=t+2.3; sched("Rising",t);
+      if(s<=12){ note(m2f(57+s),t2,1.0,0.3); note(m2f(57),t2+0.75,1.3,0.3); sched("Falling",t2); t2+=2.3; }
+      chord([57,57+s],t2,1.8); sched("Together",t2); sched("",t2+1.9); return t2+2-t; }}))},
  chords:{about:"Chord quality is the stack of intervals above the root. Find the 3rd first (major is bright, minor is dark), then the 5th (perfect, flat and tense, or sharp and floating), then anything on top.",
   lv:["Major or minor triads only. Major sounds bright and settled; minor sounds darker but just as settled. The only difference is the middle note, one semitone apart.",
       "Diminished and augmented join. Diminished sounds like minor squeezed (minor 3rd, flat 5th): small and tense. Augmented sounds like major stretched (major 3rd, sharp 5th), so if a chord sounds major but won't settle, it is augmented.",
-      "Seven colour chords join: Sus2 and Sus4 (no 3rd, open), Maj7 (dreamy), Dom7 (bluesy, wants to move), Min7 (mellow), 6 and Add9 (bright but at rest). Find the triad first, then listen above it for the extra note: a 7 a half step under the octave means Maj7, a ♭7 a whole step under means Dom7 or Min7. Some chords are now spread open, so press Arpeggio when the block sounds blurred.",
-      "Inversions start, so the root may not be the lowest note. A major chord still sounds bright and a minor chord still dark: press 'Bass, then chord', hear the bass on its own, then judge the colour above it. Min6, Min7♭5 and 7sus4 join, and Sus2 leaves the set.",
+      "Five colour chords join: Sus2 and Sus4 (no 3rd, open), Maj7 (dreamy), Dom7 (bluesy, wants to move) and Min7 (mellow). Find the triad first, then listen above it for the extra note: a 7 a half step under the octave means Maj7, a ♭7 a whole step under means Dom7 or Min7. Some chords are now spread open, so press Arpeggio when the block sounds blurred.",
+      "Inversions start, so the root may not be the lowest note. A major chord still sounds bright and a minor chord still dark: press 'Bass, then chord', hear the bass on its own, then judge the colour above it. 6 and Add9 join (bright but at rest, with no 7th: a 6 sounds sweeter than Maj7, Add9 brighter than Maj9), along with Min6, Min7♭5 and 7sus4; Sus2 leaves the set.",
       "The triads leave: every chord now has four or more notes, and 9ths, altered dominants (7♯9, 7♭9), the 13, Dim7 and MinMaj7 join. Find the 3rd (major, minor, or none in 7sus4), then the 7th (a half step under the octave for major 7, a whole step under for ♭7, a minor 3rd under in Dim7), then the colour on top: 9, ♯9, ♭9 or 13. Add9, 6 and Min6 are the only ones with no 7th."],
   items:L=>CH_SETS[L-1].map(k=>({id:k,label:CH[k][0],what:`${formula(k)}; on C: ${chordNotes("C",CH[k][1]).join(" ")}. ${CH[k][2]}`,
     play:t=>{ chord(CH[k][1].map(x=>48+x[0]),t,2.2,0,"keys"); return 2.4; }}))},
  freq:{about:"A bell boost makes one octave of the spectrum louder; a cut makes it quieter. Each octave has its own word (body, mud, box, honk, bite, edge, sizzle, air). Toggle EQ in and Bypass and listen to what changes between them.",
   lv:["Three bands far apart, each with a big +15 dB boost on a keys bed: 125 Hz (bass body, boomy), 1 kHz (honky, nasal, like a phone) and 8 kHz (sizzle and crispness). Decide low, middle or high; that is the whole task at this level.",
       "Four bands at +12 dB: 500 Hz (boxy, cardboard) joins, and the middle band moves up to 2 kHz (bite and presence). 500 Hz makes the sound hollow and boxed in; 2 kHz pushes it forward with a sharper edge.",
-      "Eight octave bands at +9 dB, and the source switches to a full groove with drums. New: 63 Hz (kick weight), 250 Hz (warmth or mud), 1 kHz (honk) and 4 kHz (edge). Neighbours are now one octave apart, so find the region first (low, mid, high), then choose between the two closest words.",
-      "Cuts arrive, and 16 kHz (air) joins. A cut is harder to hear than a boost because something goes missing: a low cut thins the sound, a mid cut hollows it, a high cut dulls it. If Bypass sounds fuller or brighter than EQ in, it was a cut; then find where.",
+      "Eight octave bands, still at +12 dB, and the source switches to a full groove with drums. New: 63 Hz (kick weight), 250 Hz (warmth or mud), 1 kHz (honk) and 4 kHz (edge). Neighbours are now one octave apart, so find the region first (low, mid, high), then choose between the two closest words.",
+      "Cuts arrive, the boost or cut drops to 9 dB, and 16 kHz (air) joins. A cut is harder to hear than a boost because something goes missing: a low cut thins the sound, a mid cut hollows it, a high cut dulls it. If Bypass sounds fuller or brighter than EQ in, it was a cut; then find where.",
       "31 Hz joins, so all ten octave bands are in play, at only ±6 dB: the size of real mixing moves. 31 Hz and 16 kHz need headphones or full-range monitors; laptop and phone speakers barely play them."],
   items:L=>{ const cfg=FREQ_CFG[L-1], src=S.freqSrc==="auto"?cfg.src:S.freqSrc;
     return cfg.bands.flatMap(f=>(cfg.pm?[1,-1]:[1]).map(s=>({id:cfg.pm?(s>0?"+":"-")+f:String(f),key:(s<0?"-":"")+f,label:`${cfg.pm?(s>0?"+":"−"):""}${fmtF(f)} Hz`,
@@ -1113,10 +1138,9 @@ const LES={
 };
 const STUDIO_BY_DAY=["mixed","level","stereo","dynamics","saturation","tuning","reverb"];
 const ALL_MODS=["degrees","intervals","chords","freq","camelot","level","stereo","dynamics","saturation","tuning","reverb"];
-/* accuracy needed to move up a level: 75% on levels 1–2 (a gentler start), then 85% (80% for the 6-question Harmonic mixing block).
+/* accuracy needed to move up a level: 75% on levels 1–2 (a gentler start), then 80%.
    Dropping a level takes under 50%, or under 40% on level 2. */
-const UP_AT={camelot:0.8};
-const upAt=(m,L)=>L<=2?0.75:(UP_AT[m]||0.85);
+const upAt=(m,L)=>L<=2?0.75:0.8;   // 80% from level 3: 10/12, 8/10 and 5/6 all pass, close to the ~85% success rate that suits training
 const downAt=L=>L===2?0.4:0.5;
 function todaysPlan(){ return [{id:"degrees",min:4,n:12},{id:"intervals",min:4,n:12},{id:"chords",min:4,n:10},{id:"freq",min:6,n:10},{id:"camelot",min:3,n:6},{id:STUDIO_BY_DAY[NOW.getDay()],min:4,n:10}]; }
 function eqPlay(q,on){
@@ -1313,7 +1337,7 @@ function renderWelcome(){
     <ol class="steps">
       <li><h3>A lesson before each new level</h3><p>What changed at this level, how to listen for it, and every answer as a sound you can play.</p></li>
       <li><h3>Feedback that explains</h3><p>A wrong answer shows both options side by side, what differs between them, and buttons to hear each one.</p></li>
-      <li><h3>Levels that follow you</h3><p>Hit the mark (75% on levels 1 and 2, then 80–85%) and the skill moves up. Miss it and the block ends with a review of your mix-ups.</p></li>
+      <li><h3>Levels that follow you</h3><p>Hit the mark (75% on levels 1 and 2, then 80%) and the skill moves up. Miss it and the block ends with a review of your mix-ups.</p></li>
     </ol>
     <ul class="facts"><li><b>New set</b> every morning</li><li><b>All sound</b> made in the browser</li>${store}${window.claude?"":`<li><b>Works offline</b> once installed</li>`}</ul>
   </section>

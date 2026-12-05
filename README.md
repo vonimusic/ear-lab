@@ -24,7 +24,7 @@ Every sound is synthesized in the browser with the Web Audio API: chord voicings
 - **Mini-lesson before each level.** The first block at a new level opens with a short primer, what changed at this level and how to listen for it, and every answer option as a playable example (new options are marked).
 - **Feedback that explains.** A wrong scale degree shows both notes, the interval between them and where each wants to resolve, with "correct over the I chord" and "yours over the I chord" buttons. A wrong chord shows both spellings, the voicing, and exactly which chord tone differs. A wrong Camelot answer shows both keys' scales, how many notes they share, and why the move blends or clashes.
 - **Review lesson when you miss the mark.** A block below the level-up score ends with your top mix-ups side by side, each playable on its own or back to back.
-- **Adaptive levels.** Levels 1–2 move up at 75%; from level 3, 85% (80% for the 6-question harmonic mixing block). Under 50% (40% on level 2) steps back a level.
+- **Adaptive levels.** Levels 1–2 move up at 75%; from level 3, at 80% (10 of 12, 8 of 10). The steps between levels follow the pedagogy research in `docs/pedagogy/`: one or two new things per level. Under 50% (40% on level 2) steps back a level.
 - **Progress.** A streak, an 8-week practice calendar, levels and 14-day accuracy per skill, and your most common mix-ups per day.
 
 ## Run it locally
