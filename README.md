@@ -48,6 +48,8 @@ wrangler.jsonc     Cloudflare static hosting for app/
 DEVELOPING.md      run, build, deploy and ship-an-update steps
 CLAUDE.md          how the project is developed with Claude Code (overseer + specialist agents)
 .claude/agents/    the designer, pedagogy and sample-curator agents
+brand/             VONI logo reference files (not MIT, all rights reserved; see brand/LICENSE.md)
+docs/design/       design direction (DESIGN.md), the welcome prototype and screenshots
 ```
 
 ## Roadmap
@@ -64,4 +66,4 @@ Ear Lab is developed with [Claude Code](https://claude.com/claude-code). The mai
 
 ## License
 
-Code: [MIT](LICENSE). Fonts in `app/fonts/` (Archivo, IBM Plex Sans, IBM Plex Mono) are under the SIL Open Font License 1.1; see `app/fonts/OFL.txt`.
+Code: [MIT](LICENSE). The font in `app/fonts/` (Sora) is under the SIL Open Font License 1.1; see `app/fonts/OFL.txt`. The VONI name and logo (`brand/`, and the copy drawn inline on the welcome screen) are trademarks, all rights reserved, and not covered by the MIT license; see `brand/LICENSE.md`.

@@ -9,7 +9,7 @@ app/
   index.html             the app (ear_lab.html + head, iOS audio unlock, install/update UI)
   manifest.webmanifest   name, colours, icons, standalone display
   sw.js                  service worker: precaches everything, serves it offline
-  fonts/                 Archivo, IBM Plex Sans, IBM Plex Mono (latin, woff2, self-hosted)
+  fonts/                 Sora (latin subset, variable weight 400-700, woff2, self-hosted)
   icons/                 192, 512, maskable 512, apple-touch-icon 180, favicon 32
 ```
 
@@ -59,7 +59,7 @@ it's regenerated from `ear_lab.html`.
    If `ear_lab.html` changed shape around one of those spots, it stops and names the patch instead of
    writing a broken app.
 3. If you **added, renamed or removed** a file in `app/`, update the `PRECACHE` list in `app/sw.js`.
-4. Bump `VERSION` in `app/sw.js` (currently `ear-lab-v6`). This is what makes installed copies notice.
+4. Bump `VERSION` in `app/sw.js` (currently `ear-lab-v7`). This is what makes installed copies notice.
 5. Deploy: `npx.cmd wrangler@4 deploy` from `ear_lab\`.
 
 Open copies show an **Update ready · reload** button the next time the app comes to the foreground.
@@ -83,7 +83,8 @@ change to `index.html` shows up one launch later.
   After a phone call or switching apps, the next tap wakes audio again.
 - **New day:** if the app stays open past midnight, it reloads when you bring it back (unless a block
   is running), so the plan, questions and streak follow the date.
-- **Fonts:** Archivo and IBM Plex are under the SIL Open Font License 1.1, so self-hosting them is allowed.
+- **Fonts:** Sora is under the SIL Open Font License 1.1, so self-hosting it is allowed. `ear_lab.html` (the
+  artifact) loads it from Google Fonts; `build_app.py` swaps that for `fonts/fonts.css` and `fonts/sora-latin.woff2`.
 
 ## Checked
 

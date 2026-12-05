@@ -1,6 +1,9 @@
 # Ear Lab design direction: the booth
 
-Status: proposal for the owner's review (2026-12-04). Nothing here is implemented in `ear_lab.html` yet.
+Status: approved by the owner and built into `ear_lab.html` on 2026-12-04 (screenshots `screens/build-*`).
+Owner's answers to §11: green/red kept for right/wrong (with ✓/✗ and text); Sora only; no photo; VONI logo in the welcome
+footer only; always opens dark, the sun button switches to light (remembered per device); Start opens block 1 (its lesson
+first at a new level); the progress line depends on account sync.
 Prototype: `prototype-welcome.html` (welcome + home/plan). Screenshots: `screens/`.
 
 ## 1. Direction in one paragraph

@@ -15,10 +15,11 @@ SRC = HERE / "ear_lab.html"
 OUT = HERE / "app" / "index.html"
 
 HEAD_OLD = '''<title>Ear Lab</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@400..700&display=swap">
 <style>'''
 HEAD_NEW = '''<!doctype html>
 <html lang="en">
@@ -27,42 +28,40 @@ HEAD_NEW = '''<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ear Lab</title>
 <meta name="description" content="A 25-minute daily ear-training session: scale degrees, intervals, chords, frequency bands, harmonic mixing and a rotating studio drill.">
-<meta name="theme-color" content="#E8ECF0" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0E1318" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#0A0A0B">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Ear Lab">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="preload" href="fonts/archivo-0.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/ibm-plex-sans-0.woff2" as="font" type="font/woff2" crossorigin>
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="preload" href="fonts/sora-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="fonts/fonts.css">
 <style>'''
 
-CSS_OLD = "padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 48px}"
+CSS_OLD = "padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 48px}"
 CSS_NEW = '''padding-right:max(16px,env(safe-area-inset-right,0px));
-  padding-top:calc(28px + env(safe-area-inset-top,0px));padding-bottom:calc(48px + env(safe-area-inset-bottom,0px));margin:0;
+  padding-top:env(safe-area-inset-top,0px);padding-bottom:calc(48px + env(safe-area-inset-bottom,0px));margin:0;
   -webkit-text-size-adjust:100%;text-size-adjust:100%}
 html{background:var(--bg)}
 button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 @media (hover:none) and (pointer:coarse){.keys,.ch kbd{display:none}}
-.appbar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:12px}
+.appbar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:0 0 12px}
 .appbar[hidden]{display:none}
-.offline{font-family:var(--f-mono);font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--meter)}'''
+.offline{font-size:11.5px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--accent-text)}'''
 
 BODY_OLD = "</style>\n"
 BODY_NEW = "</style>\n</head>\n<body>\n"
 
-BAR_OLD = "as your accuracy holds.</p>\n"
-BAR_NEW = '''as your accuracy holds.</p>
-      <div class="appbar" id="appbar" hidden>
-        <button class="btn" id="installBtn" hidden>Install app</button>
-        <span class="note" id="iosHint" hidden>To install: tap Share, then <b>Add to Home Screen</b>.</span>
-        <button class="btn" id="updateBtn" hidden>Update ready · reload</button>
-        <span class="offline" id="offlineTag" hidden>Offline</span>
-      </div>
+BAR_OLD = "  </header>\n"
+BAR_NEW = '''  </header>
+  <div class="appbar" id="appbar" hidden>
+    <button class="btn" id="installBtn" hidden>Install app</button>
+    <span class="note" id="iosHint" hidden>To install: tap Share, then <b>Add to Home Screen</b>.</span>
+    <button class="btn" id="updateBtn" hidden>Update ready · reload</button>
+    <span class="offline" id="offlineTag" hidden>Offline</span>
+  </div>
 '''
 
 AUDIO_OLD = '''function ensureCtx(){

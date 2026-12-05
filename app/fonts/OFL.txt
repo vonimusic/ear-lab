@@ -1,12 +1,9 @@
 The fonts in this folder are licensed under the SIL Open Font License, Version 1.1.
 
-archivo-0.woff2
-  Copyright 2016 The Archivo Project Authors (https://github.com/Omnibus-Type/Archivo)
+sora-latin.woff2
+  Copyright 2019 The Sora Project Authors (https://github.com/sora-xor/sora-font)
 
-ibm-plex-sans-0.woff2, ibm-plex-mono-0.woff2, ibm-plex-mono-1.woff2
-  Copyright © 2017 IBM Corp. with Reserved Font Name "Plex"
-
-The files are latin subsets in WOFF2 format, as served by Google Fonts.
+The file is a latin subset of Sora's variable font (weight axis limited to 400-700), converted to WOFF2.
 
 -----------------------------------------------------------
 SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007

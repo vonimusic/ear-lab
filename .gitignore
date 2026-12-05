@@ -13,3 +13,6 @@ Thumbs.db
 desktop.ini
 .DS_Store
 *.swp
+
+# full set of build screenshots stays local; a representative few are committed with -f
+docs/design/screens/build-*

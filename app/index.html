@@ -5,164 +5,242 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ear Lab</title>
 <meta name="description" content="A 25-minute daily ear-training session: scale degrees, intervals, chords, frequency bands, harmonic mixing and a rotating studio drill.">
-<meta name="theme-color" content="#E8ECF0" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0E1318" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#0A0A0B">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Ear Lab">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="preload" href="fonts/archivo-0.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/ibm-plex-sans-0.woff2" as="font" type="font/woff2" crossorigin>
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="preload" href="fonts/sora-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="fonts/fonts.css">
 <style>
-/* Layout: a mixing-desk console. Wide left channel = today's session strip; right rack = meters (progress) and the frequency map. */
+/* Ear Lab · the booth. A dark DJ console: the page is the room, panels are the console housing, and only what is live
+   gives off light (the one orange action, cream readouts and meters). Design notes: docs/design/DESIGN.md.
+   Colours are tokens: VONI palette (preto, azul-noite, creme, laranja, cinza, branco) and mixes of it, plus good/bad
+   for answer state only. Dark is the default; [data-theme="light"] is the cream daylight theme. */
 :root{
-  --bg:#E8ECF0; --panel:#FFFFFF; --panel-2:#F3F5F8; --ink:#121A23; --ink-2:#4F5C6A; --line:#D2D9E1;
-  --accent:#2A54E4; --accent-ink:#FFFFFF; --accent-soft:#E3E9FC; --meter:#C97A12; --meter-soft:#F8EBD6;
-  --good:#1D7F53; --good-bg:#E1F3EA; --bad:#BF3B33; --bad-bg:#FAE6E4; --cell0:#DCE2E8;
-  --f-display:"Archivo","Arial Narrow",system-ui,sans-serif;
-  --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
-  --f-mono:"IBM Plex Mono",ui-monospace,"Cascadia Mono",Consolas,monospace;
-  --r:10px;
+  --bg:#0A0A0B; --panel:#0D1726; --panel-2:#1C2634; --recess:#0A0A0B; --scope:#0A0A0B;
+  --line:#29323F; --edge:#666C77; --ink:#FFF5D7; --ink-2:#8C9099; --cream:#FFEBAF; --logo:#FFEBAF;
+  --accent:#D96E01; --accent-ink:#0A0A0B; --accent-text:#D96E01; --accent-soft:#3A2A1E;
+  --meter:#FFEBAF; --meter-off:#1C2634; --cell0:#1C2634;
+  --good:#4CC38A; --good-bg:#15302A; --bad:#F2766C; --bad-bg:#3A1F20; --focus:#FFEBAF;
+  --glow:0 0 22px -4px rgba(217,110,1,.55);
+  --f:"Sora",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --r:14px; --r-sm:10px;
+  color-scheme:dark;
 }
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#0E1318; --panel:#161D25; --panel-2:#1C2530; --ink:#E4EBF1; --ink-2:#96A4B3; --line:#2A3542;
-  --accent:#819EFF; --accent-ink:#0E1318; --accent-soft:#1F2B4A; --meter:#F0AE4A; --meter-soft:#3A2C14;
-  --good:#4CC38A; --good-bg:#15302A; --bad:#F2766C; --bad-bg:#3A1F20; --cell0:#222C37; color-scheme:dark }}
-:root[data-theme="dark"]{
-  --bg:#0E1318; --panel:#161D25; --panel-2:#1C2530; --ink:#E4EBF1; --ink-2:#96A4B3; --line:#2A3542;
-  --accent:#819EFF; --accent-ink:#0E1318; --accent-soft:#1F2B4A; --meter:#F0AE4A; --meter-soft:#3A2C14;
-  --good:#4CC38A; --good-bg:#15302A; --bad:#F2766C; --bad-bg:#3A1F20; --cell0:#222C37; color-scheme:dark }
+:root[data-theme="light"]{
+  --bg:#FFF9E7; --panel:#FFFFFF; --panel-2:#FFF5D7; --recess:#0D1726; --scope:#FFFBEF;
+  --line:#E7DFC6; --edge:#8A8C90; --ink:#0A0A0B; --ink-2:#585A60; --logo:#0A0A0B;
+  --accent-text:#9B5004; --accent-soft:#FBE3C7;
+  --meter:#0D1726; --meter-off:#E7E8E9; --cell0:#E7E8E9;
+  --good:#1D7F53; --good-bg:#E1F3EA; --bad:#BF3B33; --bad-bg:#FAE6E4; --focus:#0A0A0B;
+  --glow:0 0 0 0 transparent;
+  color-scheme:light;
+}
 
 *{box-sizing:border-box}
-body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5;
+body{background:var(--bg);color:var(--ink);font-family:var(--f);font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
-  padding-top:calc(28px + env(safe-area-inset-top,0px));padding-bottom:calc(48px + env(safe-area-inset-bottom,0px));margin:0;
+  padding-top:env(safe-area-inset-top,0px);padding-bottom:calc(48px + env(safe-area-inset-bottom,0px));margin:0;
   -webkit-text-size-adjust:100%;text-size-adjust:100%}
 html{background:var(--bg)}
 button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 @media (hover:none) and (pointer:coarse){.keys,.ch kbd{display:none}}
-.appbar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:12px}
+.appbar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:0 0 12px}
 .appbar[hidden]{display:none}
-.offline{font-family:var(--f-mono);font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--meter)}
-.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:22px}
-h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;letter-spacing:-.01em}
-.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
-.eyebrow{font-family:var(--f-mono);font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2)}
+.offline{font-size:11.5px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--accent-text)}
+.wrap{max-width:1180px;margin:0 auto}
+h1,h2,h3{font-family:var(--f);font-weight:600;text-wrap:balance;margin:0;letter-spacing:-.02em}
+p{margin:0}
+.mono,.num{font-feature-settings:"tnum" 1;font-weight:600}
+.eyebrow,.label{font-size:12px;line-height:1.3;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
 button{font:inherit;color:inherit;cursor:pointer}
-button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+a{color:var(--accent-text)}
+:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+[hidden]{display:none!important}
 
-/* header */
-header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px}
-.brand h1{font-size:clamp(34px,6vw,54px);font-weight:800;font-stretch:125%;line-height:.95}
-.brand h1 span{color:var(--accent)}
-.brand p{margin:8px 0 0;color:var(--ink-2);max-width:56ch}
-.today{display:flex;gap:18px;align-items:flex-end}
-.stat{display:flex;flex-direction:column;align-items:flex-end}
-.stat b{font-family:var(--f-display);font-stretch:112%;font-size:30px;line-height:1}
-.stat small{color:var(--ink-2);font-size:12px}
+/* ---------- top bar ---------- */
+header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:64px}
+.mark{display:flex;align-items:center;gap:10px;font-weight:600;font-size:19px;letter-spacing:-.01em}
+.mark .led{width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:var(--glow)}
+.mark b{font-weight:600;color:var(--accent-text)}
+.topr{display:flex;align-items:center;gap:6px}
+.iconbtn{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:none;display:grid;place-items:center;color:var(--ink-2)}
+.iconbtn:hover{color:var(--ink);border-color:var(--edge)}
+.iconbtn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
+.linkbtn{background:none;border:0;padding:0 8px;min-height:44px;color:var(--ink-2);text-decoration:underline;text-underline-offset:4px}
+.linkbtn:hover{color:var(--ink)}
+.deckrow{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px;padding:4px 0 16px}
+.deckrow .eyebrow{margin-bottom:2px}
+.readouts{display:flex;gap:8px}
+.lcd{background:var(--recess);color:var(--cream);border:1px solid var(--line);border-radius:var(--r-sm);padding:7px 14px 8px;min-width:96px}
+:root[data-theme="light"] .lcd{border-color:var(--recess)}
+.lcd b{display:block;font-size:24px;line-height:1.15;font-weight:600;font-feature-settings:"tnum" 1}
+.lcd small{display:block;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:#8C9099}
 
-.grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:22px;align-items:start}
-@media (max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:22px}
-.side{display:flex;flex-direction:column;gap:22px;min-width:0}
+/* ---------- layout ---------- */
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
+@media (min-width:960px){.grid{grid-template-columns:minmax(0,1fr) 340px;gap:20px}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px}
+@media (min-width:600px){.panel{padding:22px}}
+#stage{container-type:inline-size;min-width:0}
+.side{display:flex;flex-direction:column;gap:16px;min-width:0}
 
-/* plan */
-.planhead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:flex-end;margin-bottom:16px}
-.planhead h2{font-size:26px;font-stretch:112%;font-weight:700}
-.minbar{height:6px;border-radius:3px;background:var(--cell0);overflow:hidden;margin:6px 0 18px}
-.minbar i{display:block;height:100%;background:var(--meter);width:0;transition:width .4s}
-.blocks{display:flex;flex-direction:column;border-top:1px solid var(--line)}
-.blk{display:grid;grid-template-columns:34px minmax(0,1fr) auto auto;gap:14px;align-items:center;padding:14px 4px;border-bottom:1px solid var(--line);background:none;border-left:0;border-right:0;border-top:0;text-align:left;width:100%}
-.blk:hover{background:var(--panel-2)}
-.blk .no{font-family:var(--f-mono);color:var(--ink-2);font-size:13px}
-.blk .nm{font-weight:600}
-.blk .ds{color:var(--ink-2);font-size:13px}
-.blk .meta{font-family:var(--f-mono);font-size:12.5px;color:var(--ink-2);text-align:right;white-space:nowrap}
-.blk .st{min-width:76px;text-align:right;font-family:var(--f-mono);font-size:13px}
-.blk.done .st{color:var(--good)}
-.blk.studio .nm::after{content:"studio";margin-left:8px;font-family:var(--f-mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--meter);border:1px solid var(--meter);border-radius:4px;padding:1px 5px;vertical-align:2px}
-@media (max-width:560px){.blk{grid-template-columns:26px minmax(0,1fr) auto}.blk .meta{display:none}}
-.pips{display:inline-flex;gap:3px;vertical-align:middle}
-.pips i{width:8px;height:8px;border-radius:2px;background:var(--cell0)}
-.pips i.on{background:var(--accent)}
-
+/* ---------- buttons and pads ---------- */
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.btn{border:1px solid var(--line);background:var(--panel-2);border-radius:8px;padding:9px 15px;font-weight:500}
-.btn:hover{border-color:var(--ink-2)}
-.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
-.btn.primary:hover{filter:brightness(1.07)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:var(--r-sm);
+  border:1px solid var(--edge);background:var(--panel-2);color:var(--ink);font-weight:600;font-size:15px;transition:filter .12s,transform .12s}
+.btn:hover{border-color:var(--ink)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),var(--glow)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.primary:active{transform:translateY(1px)}
+.btn.primary svg{width:13px;height:13px;fill:currentColor}
+.btn.xl{min-height:56px;font-size:17px;padding:0 24px}
 .btn.ghost{background:none}
-.btn[disabled]{opacity:.45;cursor:default}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
-.seg button{border:0;background:none;padding:6px 11px;font-size:13px;color:var(--ink-2)}
-.seg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--ink);font-weight:600}
-.note{font-size:13px;color:var(--ink-2)}
-.opts{display:flex;flex-wrap:wrap;gap:18px;align-items:center;justify-content:space-between;margin-top:18px}
+.btn[disabled]{opacity:.45;cursor:default;box-shadow:none}
+.seg{display:inline-flex;border:1px solid var(--edge);border-radius:var(--r-sm);overflow:hidden}
+.seg button{border:0;background:none;min-height:40px;padding:0 13px;font-size:14px;color:var(--ink-2)}
+.seg button[aria-pressed="true"]{background:var(--panel-2);color:var(--ink);font-weight:600;box-shadow:inset 0 -2px 0 var(--accent)}
+.note{font-size:14px;color:var(--ink-2)}
+.chip{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}
+.studiotag{display:inline-block;margin-left:6px;font-size:10.5px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--accent-text);
+  border:1px solid currentColor;border-radius:4px;padding:0 5px;vertical-align:2px}
 
-/* drill */
-.dtop{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:baseline;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:18px}
-.dtop h2{font-size:24px;font-stretch:112%}
-.chip{font-family:var(--f-mono);font-size:12px;border-radius:5px;padding:2px 7px;background:var(--accent-soft);color:var(--ink)}
-.chip.m{background:var(--meter-soft)}
-.dstats{display:flex;gap:16px;font-family:var(--f-mono);font-size:13px;color:var(--ink-2)}
-.dstats b{color:var(--ink);font-weight:500}
-.tip{font-size:13.5px;color:var(--ink-2);background:var(--panel-2);border-radius:8px;padding:10px 13px;margin-bottom:16px;max-width:75ch}
-.prompt{font-size:19px;font-weight:500;margin:0 0 16px;max-width:60ch}
-.sounds{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:8px}
-.snd{display:inline-flex;align-items:center;gap:9px;border:1px solid var(--accent);color:var(--accent);background:none;border-radius:999px;padding:9px 17px;font-weight:600}
-.snd:first-child{background:var(--accent);color:var(--accent-ink)}
-.snd svg{width:12px;height:12px;fill:currentColor}
-.snd.live{box-shadow:0 0 0 3px var(--accent-soft)}
-.status{font-family:var(--f-mono);font-size:12.5px;color:var(--meter);min-height:20px;margin-bottom:14px}
-.choices{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}
-.ch{border:1px solid var(--line);background:var(--panel-2);border-radius:8px;padding:12px 10px;text-align:center;display:flex;flex-direction:column;gap:2px;align-items:center;position:relative}
+/* LED meters */
+.leds,.pips{display:inline-flex;gap:3px;vertical-align:middle}
+.leds i,.pips i{width:9px;height:9px;border-radius:2px;background:var(--meter-off);border:1px solid var(--line)}
+.leds i.on,.pips i.on{background:var(--meter);border-color:var(--meter)}
+
+/* ---------- plan: channel strips ---------- */
+.planhead h2{font-size:clamp(22px,5.6vw,28px);margin-top:6px}
+.sessbar{display:flex;gap:2px;margin:14px 0 0}
+.sessbar i{flex:1;height:8px;background:var(--meter-off);border-radius:1px}
+.sessbar i.on{background:var(--meter)}
+.mixer{list-style:none;margin:16px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.mixer>li.cell{display:contents}
+.strip{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;padding:12px 12px 12px 8px;
+  background:var(--panel-2);border:1px solid transparent;border-radius:var(--r-sm);text-align:left;color:var(--ink)}
+button.strip:hover{border-color:var(--edge)}
+.chn{display:flex;flex-direction:column;align-items:center;gap:6px}
+.chn .no{font-size:11.5px;font-weight:600;letter-spacing:.06em;color:var(--ink-2);white-space:nowrap}
+.chn .led{width:8px;height:8px;border-radius:50%;background:var(--meter-off);border:1px solid var(--edge)}
+.strip .nm{font-weight:600;line-height:1.3}
+.strip .ds{display:block;font-size:13.5px;line-height:1.4;color:var(--ink-2);margin-top:2px}
+.strip .mt{display:block;font-size:12.5px;color:var(--ink-2);margin-top:4px;font-feature-settings:"tnum" 1}
+.ctl{display:flex;flex-direction:column;align-items:flex-end;gap:6px;min-width:58px}
+.ctl .score{font-size:15px;font-weight:600;font-feature-settings:"tnum" 1}
+.strip.done .chn .led{background:var(--good);border-color:var(--good)}
+.strip.done .score{color:var(--good)}
+.strip.next{border-color:var(--accent)}
+.strip.next .chn .led{background:var(--accent);border-color:var(--accent);box-shadow:var(--glow)}
+.strip.next .score{color:var(--accent-text)}
+.fader{display:flex;flex-direction:column;align-items:flex-end;gap:6px;min-width:64px}
+.fader .rd{font-size:15px;font-weight:600;font-feature-settings:"tnum" 1}
+.fader .rd small{font-size:11px;font-weight:500;color:var(--ink-2);margin-left:2px}
+.track{position:relative;width:64px;height:6px;border-radius:3px;background:var(--recess)}
+:root[data-theme="light"] .track{background:var(--meter-off)}
+.track i{position:absolute;left:0;top:0;bottom:0;width:var(--v);border-radius:3px;background:var(--meter)}
+.track i::after{content:"";position:absolute;right:-5px;top:-5px;width:10px;height:16px;border-radius:2px;background:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.5)}
+.mixsum{display:flex;justify-content:space-between;align-items:baseline;padding:10px 12px 4px;font-size:14px;color:var(--ink-2)}
+.mixsum b{font-size:20px;color:var(--ink)}
+@container (min-width:700px){
+  .mixer{flex-direction:row;flex-wrap:wrap}
+  .mixsum{flex-basis:100%}
+  .strip{flex:1 1 0;min-width:0;grid-template-columns:1fr;grid-template-rows:auto 1fr auto;align-items:stretch;gap:12px;padding:14px 12px 16px;min-height:220px}
+  .chn{flex-direction:row;justify-content:space-between}
+  .ctl{align-items:flex-start}
+  .fader{flex-direction:column-reverse;align-items:stretch;gap:10px}
+  .fader .rd{font-size:22px}
+  .track{width:6px;height:90px;align-self:center}
+  .track i{top:auto;right:0;width:auto;height:var(--v)}
+  .track i::after{left:-9px;right:auto;top:-5px;width:24px;height:10px}
+}
+.opts{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;margin-top:16px}
+.opts>.row:first-child{flex:1 1 260px}
+.opts .btn.primary{width:100%}
+@media (min-width:600px){.opts .btn.primary{width:auto}}
+
+/* ---------- drill ---------- */
+.dtop{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:16px}
+.dtop h2{font-size:clamp(20px,5.2vw,24px)}
+.dstats{display:flex;gap:14px;font-size:13px;color:#8C9099;background:var(--recess);border-radius:var(--r-sm);padding:7px 12px;font-feature-settings:"tnum" 1}
+.dstats b{color:var(--cream);font-weight:600}
+details>summary{list-style:none;cursor:pointer}
+details>summary::-webkit-details-marker{display:none}
+.tgl{display:inline-flex;align-items:center;gap:8px;min-height:40px;font-size:14px;font-weight:600;color:var(--ink-2)}
+.tgl::before{content:"+";display:grid;place-items:center;width:20px;height:20px;border:1px solid var(--edge);border-radius:5px;font-weight:500;line-height:1}
+details[open]>.tgl::before{content:"−"}
+.tgl:hover{color:var(--ink)}
+.tipd{margin:-6px 0 10px}
+.tip{font-size:14.5px;color:var(--ink-2);background:var(--bg);border-left:3px solid var(--meter);border-radius:var(--r-sm);padding:10px 13px;margin:4px 0 6px;max-width:75ch}
+.setup{border:1px solid var(--accent);background:var(--accent-soft);border-radius:var(--r-sm);padding:14px;margin-bottom:16px;display:flex;flex-direction:column;gap:10px}
+.setup p{font-size:14.5px;max-width:65ch}
+.prompt{font-size:clamp(17px,4.4vw,19px);font-weight:500;margin:0 0 14px;max-width:60ch;line-height:1.45}
+.sounds{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.snd{display:inline-flex;align-items:center;gap:9px;min-height:44px;padding:0 16px;border-radius:var(--r-sm);border:1px solid var(--edge);background:var(--panel-2);color:var(--ink);font-weight:600;font-size:15px}
+.snd svg{width:12px;height:12px;fill:var(--accent);flex:none}
+.snd:hover{border-color:var(--ink)}
+.sounds.main .snd:first-child{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);box-shadow:var(--glow)}
+.sounds.main .snd:first-child svg{fill:currentColor}
+.snd.live{box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--accent)!important}
+.snd.sm{min-height:40px;padding:0 13px;font-size:14px}
+.status{font-size:13px;font-weight:600;letter-spacing:.04em;color:var(--accent-text);min-height:20px;margin-bottom:12px}
+.choices{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.ch{position:relative;min-height:58px;border:1px solid var(--edge);background:var(--panel-2);border-radius:var(--r-sm);padding:14px 6px 10px;text-align:center;
+  display:flex;flex-direction:column;gap:2px;align-items:center;justify-content:center;color:var(--ink)}
 .ch:hover:not([disabled]){border-color:var(--accent)}
-.ch b{font-family:var(--f-display);font-stretch:112%;font-size:18px;font-weight:700}
-.ch small{font-size:11.5px;color:var(--ink-2)}
-.ch kbd{position:absolute;top:4px;left:6px;font-family:var(--f-mono);font-size:10px;color:var(--ink-2)}
+.ch b{font-size:18px;font-weight:700;line-height:1.2;overflow-wrap:anywhere}
+.choices.wide{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
+.ch small{font-size:11.5px;color:var(--ink-2);line-height:1.3}
+.ch kbd{position:absolute;top:4px;left:7px;font-family:var(--f);font-size:10.5px;font-weight:600;color:var(--ink-2)}
 .ch.right{background:var(--good-bg);border-color:var(--good)}
 .ch.wrong{background:var(--bad-bg);border-color:var(--bad)}
+.ch.right::after,.ch.wrong::after{position:absolute;top:3px;right:7px;font-size:13px;font-weight:700}
+.ch.right::after{content:"✓";color:var(--good)}
+.ch.wrong::after{content:"✗";color:var(--bad)}
 .ch[disabled]{cursor:default}
-/* frequency strip: equal width = equal octaves on a log axis */
-/* lessons */
-.lesson{display:flex;flex-direction:column;gap:14px}
-.lesson h2{font-size:24px;font-stretch:112%}
-.lsabout{max-width:70ch;margin:0}
-.lsfocus{background:var(--accent-soft);border-radius:8px;padding:11px 14px;max-width:80ch}
-.lsfocus p{margin:4px 0 0}
-.exgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
-.ex{display:flex;gap:10px;align-items:flex-start;text-align:left;border:1px solid var(--line);background:var(--panel-2);border-radius:8px;padding:10px 12px}
-.ex:hover{border-color:var(--accent)}
-.ex svg{width:12px;height:12px;fill:var(--accent);margin-top:6px;flex:none}
-.ex span{min-width:0}
-.ex b{font-family:var(--f-display);font-stretch:112%;font-size:16px}
-.ex em{font-style:normal;font-family:var(--f-mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--meter);border:1px solid var(--meter);border-radius:4px;padding:0 4px;margin-left:8px;vertical-align:2px}
-.ex small{display:block;color:var(--ink-2);font-size:12.5px;margin-top:2px;line-height:1.4}
-.review{width:100%;display:flex;flex-direction:column;gap:12px;border-top:1px solid var(--line);padding-top:14px}
-.review h3{font-size:19px;font-stretch:112%}
-.rvcard{border:1px solid var(--line);border-radius:8px;padding:12px 14px;background:var(--panel-2)}
-.rvhead{font-size:15px}
-/* EQ graph picker */
-.eqwrap{background:var(--panel-2);border:1px solid var(--line);border-radius:8px;padding:10px 8px 8px}
-svg.eq{display:block;width:100%;height:auto;font-family:var(--f-mono);user-select:none;-webkit-user-select:none}
+.fb{min-height:48px;margin-top:16px;padding:12px 14px;border-radius:var(--r-sm);font-size:15px;border:1px solid transparent}
+.fb.ok{background:var(--good-bg);border-color:var(--good)}
+.fb.no{background:var(--bad-bg);border-color:var(--bad)}
+.fb .verdict{font-weight:700}
+.fb.ok .verdict{color:var(--good)}
+.fb.no .verdict{color:var(--bad)}
+.fbgrid{display:grid;gap:12px}
+@container (min-width:640px){.fbgrid.has-wheel{grid-template-columns:minmax(0,1fr) 200px;align-items:start}}
+.minwheel{max-width:220px;margin:0 auto}
+.minwheel svg{display:block;width:100%;height:auto}
+.rv{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;margin:10px 0 0;font-size:14.5px}
+.rv dt{font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-2);padding-top:3px}
+.rv dd{margin:0;min-width:0}
+@media (max-width:560px){.rv{grid-template-columns:minmax(0,1fr);gap:2px}.rv dd{margin-bottom:8px}}
+.more{margin-top:6px}
+.rvs{margin:12px 0 0}
+.dact{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-top:16px}
+.keys{font-size:12px;color:var(--ink-2)}
+.keys kbd{font-family:var(--f);font-weight:600;border:1px solid var(--line);border-radius:4px;padding:0 5px;font-size:11px}
+@media (max-width:599px){.keys{display:none}}
+
+/* EQ graph picker: an analyser screen */
+.eqwrap{background:var(--scope);border:1px solid var(--line);border-radius:var(--r-sm);padding:10px 8px 8px}
+svg.eq{display:block;width:100%;height:auto;font-family:var(--f);user-select:none;-webkit-user-select:none}
 .eqgl{stroke:var(--line);stroke-width:1}
-.eqgl.z{stroke:var(--ink-2);stroke-width:1.5}
+.eqgl.z{stroke:var(--edge);stroke-width:1.5}
 .eqgl.v{stroke-dasharray:2 5}
-.eqdb,.eqside{fill:var(--ink-2);font-size:16px;letter-spacing:.06em}
-.eqf{fill:var(--ink);font-size:24px;font-weight:500}
-.eqk{fill:var(--ink-2);font-size:15px}
+.eqdb,.eqside{fill:var(--ink-2);font-size:16px;letter-spacing:.06em;font-weight:600}
+.eqf{fill:var(--ink);font-size:24px;font-weight:600;font-feature-settings:"tnum" 1}
+.eqk{fill:var(--ink-2);font-size:15px;font-weight:600}
 .eqhit{fill:var(--accent);fill-opacity:0;cursor:pointer}
-.eqb:hover .eqhit{fill-opacity:.08}
+.eqb:hover .eqhit{fill-opacity:.1}
 .eqb:focus{outline:none}
-.eqb:focus-visible .eqhit{fill-opacity:.08;stroke:var(--accent);stroke-width:2}
-.pv{fill:none;stroke:var(--accent);stroke-width:3.5;opacity:0;pointer-events:none;transition:opacity .12s}
+.eqb:focus-visible .eqhit{fill-opacity:.1;stroke:var(--focus);stroke-width:2}
+.pv{fill:none;stroke:var(--meter);stroke-width:3.5;opacity:0;pointer-events:none;transition:opacity .12s}
 .eqb:hover .pv,.eqb:focus-visible .pv{opacity:.9}
-.nd{fill:var(--panel);stroke:var(--accent);stroke-width:2.5;pointer-events:none}
-.eqb:hover .nd,.eqb:focus-visible .nd{fill:var(--accent)}
+.nd{fill:var(--scope);stroke:var(--meter);stroke-width:2.5;pointer-events:none}
+.eqb:hover .nd,.eqb:focus-visible .nd{fill:var(--accent);stroke:var(--accent)}
 svg.eq.done .eqhit{cursor:default;fill-opacity:0}
 svg.eq.done .pv{opacity:0}
 svg.eq.done .eqb .nd{opacity:.35}
@@ -171,110 +249,201 @@ svg.eq.done .eqb.wrong .nd{fill:var(--bad);stroke:var(--bad);opacity:1}
 .eqc{fill:none;stroke-width:4;pointer-events:none}
 .eqc.right{stroke:var(--good)}
 .eqc.wrong{stroke:var(--bad);stroke-dasharray:10 7}
-.eqa{stroke:none;pointer-events:none;opacity:.14}
+.eqa{stroke:none;pointer-events:none;opacity:.16}
 .eqa.right{fill:var(--good)}
 .eqa.wrong{fill:var(--bad);opacity:.08}
-.eqinfo{font-size:13px;color:var(--ink-2);min-height:20px;padding:6px 6px 0}
-.fstrip{overflow-x:auto}
-.fgrid{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(64px,1fr);gap:6px;min-width:min-content}
-.fgrid .ch{padding:10px 4px}
-.fgrid .ch b{font-size:16px}
-.fpm{display:grid;grid-template-columns:52px minmax(0,1fr);gap:6px 8px;align-items:center}
-.fpm .lab{font-family:var(--f-mono);font-size:11.5px;color:var(--ink-2);text-transform:uppercase;letter-spacing:.08em}
-.ruler{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(64px,1fr);gap:6px;font-family:var(--f-mono);font-size:10.5px;color:var(--ink-2);margin-top:4px}
-.ruler span{text-align:center;border-top:1px solid var(--line);padding-top:3px}
-.fb{min-height:48px;margin-top:16px;padding:11px 14px;border-radius:8px;font-size:14.5px}
-.fb.ok{background:var(--good-bg);color:var(--ink)}
-.fb.no{background:var(--bad-bg);color:var(--ink)}
-.fb b{font-weight:600}
-.dact{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-top:16px}
-.rv{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;margin:10px 0 0;font-size:14px}
-.rv dt{font-family:var(--f-mono);font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-2);padding-top:3px}
-.rv dd{margin:0;min-width:0}
-@media (max-width:560px){.rv{grid-template-columns:minmax(0,1fr);gap:2px}.rv dd{margin-bottom:8px}}
-.rvs{margin:12px 0 0}
-.snd.sm{padding:6px 13px;font-size:13.5px}
+.eqinfo{font-size:13.5px;color:var(--ink-2);min-height:20px;padding:6px 6px 0}
+
+/* ---------- lessons and review ---------- */
+.lesson{display:flex;flex-direction:column;gap:14px}
+.lesson h2{font-size:clamp(22px,5.6vw,28px)}
+.lsabout{max-width:70ch;margin:0;font-size:16.5px}
+.lsfocus{background:var(--bg);border-left:3px solid var(--meter);border-radius:var(--r-sm);padding:11px 14px;max-width:80ch}
+.lsfocus p{margin:4px 0 0}
+.exgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.ex{display:flex;gap:10px;align-items:flex-start;text-align:left;border:1px solid var(--edge);background:var(--panel-2);border-radius:var(--r-sm);padding:11px 12px;min-height:44px;color:var(--ink)}
+.ex:hover{border-color:var(--accent)}
+.ex svg{width:12px;height:12px;fill:var(--accent);margin-top:6px;flex:none}
+.ex span{min-width:0}
+.ex b{font-size:16px;font-weight:600}
+.ex em{font-style:normal;font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--accent-text);border:1px solid currentColor;border-radius:4px;padding:0 4px;margin-left:8px;vertical-align:2px}
+.ex small{display:block;color:var(--ink-2);font-size:13px;margin-top:2px;line-height:1.4}
+.known{display:flex;flex-direction:column;gap:8px}
+.known>.exgrid{margin-top:4px}
+.review{width:100%;display:flex;flex-direction:column;gap:12px;border-top:1px solid var(--line);padding-top:16px}
+.review h3{font-size:19px}
+.rvcard{border:1px solid var(--line);border-radius:var(--r-sm);padding:12px 14px;background:var(--panel-2)}
+.rvhead{font-size:15px}
+
+/* ---------- result ---------- */
+.result{display:flex;flex-direction:column;gap:14px;align-items:flex-start}
+.lcd.lcdbig{padding:12px 20px 12px}
+.lcd b.big,.big{font-size:clamp(56px,16vw,80px);line-height:1;font-weight:700;letter-spacing:-.02em}
+.lvmsg{display:inline-flex;align-items:center;gap:10px;font-size:14.5px;font-weight:500;padding:8px 12px;border-radius:var(--r-sm);background:var(--panel-2)}
+.lvmsg.up{background:var(--good-bg)}
+.lvmsg.down{background:var(--accent-soft)}
 .bdwrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px;width:100%;border-top:1px solid var(--line);padding-top:14px}
 .bd{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
-.bd span{font-family:var(--f-mono);font-size:12.5px;padding:3px 8px;border-radius:5px;background:var(--panel-2)}
-.bd span b{font-family:var(--f-body);font-weight:600}
+.bd span{font-size:13px;padding:3px 8px;border-radius:6px;background:var(--panel-2);font-feature-settings:"tnum" 1}
+.bd span b{font-weight:600}
 .bd span.lo{background:var(--bad-bg)}
 .bd span.hi{background:var(--good-bg)}
-.mix{list-style:none;padding:0;margin:6px 0 0;display:flex;flex-direction:column;gap:4px;font-size:14px}
-.keys{font-size:12px;color:var(--ink-2)}
-.keys kbd{font-family:var(--f-mono);border:1px solid var(--line);border-radius:4px;padding:0 5px;font-size:11px}
+.mix{list-style:none;padding:0;margin:6px 0 0;display:flex;flex-direction:column;gap:4px;font-size:14.5px}
 
-/* result */
-.big{font-family:var(--f-display);font-stretch:125%;font-weight:800;font-size:64px;line-height:1}
-.result{display:flex;flex-direction:column;gap:14px;align-items:flex-start}
-.lvmsg{font-family:var(--f-mono);font-size:14px;padding:6px 10px;border-radius:6px;background:var(--panel-2)}
-.lvmsg.up{background:var(--good-bg)}
-.lvmsg.down{background:var(--meter-soft)}
-
-/* side */
-.side h3{font-size:17px;font-stretch:112%;margin-bottom:12px}
-.streak{display:flex;gap:22px;margin-bottom:16px}
-.streak div b{display:block;font-family:var(--f-display);font-stretch:125%;font-weight:800;font-size:34px;line-height:1}
-.streak div small{color:var(--ink-2);font-size:12px}
-.heat{display:grid;grid-template-rows:repeat(7,13px);grid-auto-flow:column;grid-auto-columns:13px;gap:3px;overflow-x:auto}
+/* ---------- side rack ---------- */
+.side h3{font-size:17px;margin-bottom:12px}
+.streak{display:flex;gap:8px;margin-bottom:14px}
+.heat{display:grid;grid-template-rows:repeat(7,14px);grid-auto-flow:column;grid-auto-columns:14px;gap:4px;overflow-x:auto}
 .heat i{border-radius:3px;background:var(--cell0)}
-.heat i.l1{background:color-mix(in srgb,var(--accent) 35%,var(--cell0))}
-.heat i.l2{background:color-mix(in srgb,var(--accent) 65%,var(--cell0))}
-.heat i.l3{background:var(--accent)}
-.heat i.today{outline:1.5px solid var(--meter);outline-offset:1px}
+.heat i.l1{background:color-mix(in srgb,var(--meter) 35%,var(--cell0))}
+.heat i.l2{background:color-mix(in srgb,var(--meter) 65%,var(--cell0))}
+.heat i.l3{background:var(--meter)}
+.heat i.today{outline:2px solid var(--accent);outline-offset:1px}
 .heat i.pad{background:none}
-.lv{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px 12px;font-size:13.5px;align-items:center;margin-top:6px}
-.lv .acc{font-family:var(--f-mono);font-size:12px;color:var(--ink-2);text-align:right;min-width:38px}
+.lv{display:grid;grid-template-columns:minmax(0,1fr) auto 40px;gap:8px 12px;font-size:14px;align-items:center;margin-top:8px}
+.lv .acc{font-size:13px;font-weight:600;color:var(--ink-2);text-align:right;font-feature-settings:"tnum" 1}
 .sep{height:1px;background:var(--line);margin:16px 0}
-table.fmap{width:100%;border-collapse:collapse;font-size:13px}
-.fmap td{padding:6px 0;border-bottom:1px solid var(--line);vertical-align:top}
-.fmap td:first-child{font-family:var(--f-mono);width:62px;color:var(--meter);font-weight:500}
+table.fmap{width:100%;border-collapse:collapse;font-size:13.5px}
+.fmap td{padding:7px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.fmap td:first-child{width:66px;color:var(--accent-text);font-weight:600;font-feature-settings:"tnum" 1}
 .fmap td:last-child{color:var(--ink-2)}
+.fmap td b{color:var(--ink);font-weight:600}
 .fmap tr:last-child td{border-bottom:0}
-.fmap.cw td:first-child{width:28px}
-.fmap.cw td{color:var(--ink-2)}
-.fmap.cw b{font-family:var(--f-mono);font-weight:500;color:var(--ink);margin-right:6px}
-.store{font-size:12px;color:var(--ink-2);margin-top:12px}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.store{font-size:12.5px;color:var(--ink-2);margin-top:12px}
+
+/* ---------- Camelot wheel (SVG): outer ring B = major, inner ring A = minor ---------- */
+.cwheel{max-width:300px;margin:0 auto}
+.cwheel svg{display:block;width:100%;height:auto;overflow:visible}
+.cw-seg{stroke:var(--panel);stroke-width:2.5}
+.cw-seg.A{fill:var(--panel-2)}
+.cw-seg.B{fill:color-mix(in srgb,var(--panel-2) 62%,var(--bg))}
+:root[data-theme="light"] .cw-seg.A{fill:#F3EEDD}
+:root[data-theme="light"] .cw-seg.B{fill:#FBF7EA}
+:root .cw-seg.cw-seg.from{fill:var(--accent-soft);stroke:var(--accent);stroke-width:2}
+:root .cw-seg.cw-seg.to{fill:var(--accent)}
+.cw-code{font-family:var(--f);font-size:15px;font-weight:600;fill:var(--ink);text-anchor:middle;dominant-baseline:central}
+.cw-code.B{fill:var(--ink-2)}
+.cw-key{font-family:var(--f);font-size:11px;font-weight:500;fill:var(--ink-2);text-anchor:middle;dominant-baseline:central}
+.cw-code.to,.cw-key.to{fill:var(--accent-ink)}
+.cw-strobe circle{fill:var(--edge)}
+.cw-strobe .mk{fill:var(--accent)}
+.cw-strobe{transform-origin:0 0;transform-box:view-box}
+.jog.spin .cw-strobe{animation:spin 1.8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.cw-arc{fill:none;stroke:var(--accent);stroke-width:2.5;stroke-linecap:round}
+.cw-plat{fill:var(--recess);stroke:var(--line);stroke-width:1.5}
+:root[data-theme="light"] .cw-plat{stroke:none}
+
+/* ---------- welcome (first visit, and About) ---------- */
+.hero{display:grid;gap:36px;padding:16px 0 40px}
+.hero h1{font-size:clamp(36px,9.6vw,64px);line-height:1.02;font-weight:700;letter-spacing:-.035em;margin-top:14px}
+.hero h1 em{font-style:normal;color:var(--accent-text)}
+.lede{font-size:17px;margin-top:18px;max-width:34em}
+.lede+.lede{margin-top:10px;color:var(--ink-2);font-size:16px}
+.cta{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin-top:28px}
+.cta .btn.primary{width:100%}
+.cta .meta{font-size:14px;color:var(--ink-2)}
+@media (min-width:600px){.cta .btn.primary{width:auto}}
+.deck{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:18px 18px 16px;margin:0}
+.deckhead{display:flex;justify-content:space-between;gap:12px;margin-bottom:6px}
+.jog{position:relative;width:100%;max-width:440px;margin:0 auto;aspect-ratio:1}
+.jog svg{display:block;width:100%;height:100%;overflow:visible}
+.hub{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+.hubbtn{pointer-events:auto;width:31%;aspect-ratio:1;border-radius:50%;border:0;background:var(--recess);color:#FFEBAF;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;line-height:1.15}
+.hubbtn svg{width:16px;height:16px;fill:var(--accent);margin-bottom:2px}
+.hubbtn b{font-size:clamp(14px,4.4vw,19px);font-weight:600}
+.hubbtn small{font-size:11px;color:#8C9099;letter-spacing:.08em;text-transform:uppercase}
+.hubbtn:focus-visible{outline-color:var(--accent);outline-offset:4px;border-radius:50%}
+.deckcap{font-size:14px;color:var(--ink-2);margin-top:10px}
+.deckcap b{color:var(--ink);font-weight:600}
+.wsect{padding:36px 0;border-top:1px solid var(--line)}
+.wsect h2{font-size:clamp(24px,6.4vw,32px);line-height:1.12;margin-top:10px}
+.wsect .sub{color:var(--ink-2);margin-top:8px;max-width:40em}
+.wmix{container-type:inline-size}
+.wmix .mixer{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:6px;margin-top:22px}
+.steps{list-style:none;margin:22px 0 0;padding:0;display:grid;gap:10px;counter-reset:s}
+.steps li{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px 18px 18px 64px;position:relative}
+.steps li::before{counter-increment:s;content:counter(s,decimal-leading-zero);position:absolute;left:18px;top:18px;font-size:13px;font-weight:600;
+  width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--recess);color:#FFEBAF}
+.steps h3{font-size:18px;line-height:1.3}
+.steps p{color:var(--ink-2);font-size:14.5px;margin-top:6px}
+.facts{list-style:none;margin:22px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.facts li{font-size:13.5px;border:1px solid var(--line);border-radius:999px;padding:6px 12px;color:var(--ink-2)}
+.facts b{color:var(--ink);font-weight:600}
+.endcta{padding:40px 0 24px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+.endcta h2{font-size:clamp(24px,6.4vw,32px)}
+.endcta .btn.primary{width:100%}
+@media (min-width:600px){.endcta .btn.primary{width:auto}}
+.sig{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;padding:28px 0 96px;border-top:1px solid var(--line);margin-top:24px}
+.sig .by{display:flex;align-items:center;gap:14px;font-size:13.5px;color:var(--ink-2)}
+.vlogo{height:22px;width:auto;display:block;color:var(--logo)}
+.sig .lic{font-size:12.5px;color:var(--ink-2);max-width:38em}
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:5;padding:12px max(16px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));
+  background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);
+  transform:translateY(110%);transition:transform .2s ease-out}
+.dock.show{transform:none}
+.dock .btn{width:100%}
+@media (min-width:960px){
+  .hero{grid-template-columns:minmax(0,1fr) 460px;align-items:center;gap:56px;padding:32px 0 64px}
+  .wsect{padding:56px 0}
+  .steps{grid-template-columns:repeat(3,1fr)}
+  .sig{padding-bottom:24px}
+  .dock{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
+<script>try{if(localStorage.getItem("earlab.theme")==="light")document.documentElement.setAttribute("data-theme","light")}catch(e){}</script>
 
 <div class="wrap">
   <header class="top">
-    <div class="brand">
-      <div class="eyebrow" id="dateline">Daily session</div>
-      <h1>Ear <span>Lab</span></h1>
-      <p>Twenty-five minutes a day for the ears that write, mix and master. New challenges every morning; each skill climbs five levels as your accuracy holds.</p>
-      <div class="appbar" id="appbar" hidden>
-        <button class="btn" id="installBtn" hidden>Install app</button>
-        <span class="note" id="iosHint" hidden>To install: tap Share, then <b>Add to Home Screen</b>.</span>
-        <button class="btn" id="updateBtn" hidden>Update ready · reload</button>
-        <span class="offline" id="offlineTag" hidden>Offline</span>
-      </div>
-    </div>
-    <div class="today">
-      <div class="stat"><b class="mono" id="hdrStreak">0</b><small>day streak</small></div>
-      <div class="stat"><b class="mono" id="hdrMin">0:00</b><small>of 25:00 today</small></div>
+    <div class="mark"><span class="led" aria-hidden="true"></span><span>ear <b>lab</b></span></div>
+    <div class="topr">
+      <button class="linkbtn" id="aboutBtn" hidden>About</button>
+      <button class="iconbtn" id="themeBtn" aria-label="Switch to light theme"></button>
     </div>
   </header>
+  <div class="appbar" id="appbar" hidden>
+    <button class="btn" id="installBtn" hidden>Install app</button>
+    <span class="note" id="iosHint" hidden>To install: tap Share, then <b>Add to Home Screen</b>.</span>
+    <button class="btn" id="updateBtn" hidden>Update ready · reload</button>
+    <span class="offline" id="offlineTag" hidden>Offline</span>
+  </div>
 
-  <div class="grid">
-    <main class="panel" id="stage" aria-live="polite"></main>
-    <aside class="side">
-      <section class="panel" id="progress"></section>
-      <section class="panel">
-        <h3>Frequency map</h3>
-        <table class="fmap" id="fmap"></table>
-        <div class="sep"></div>
-        <h3>Camelot wheel</h3>
-        <table class="fmap cw" id="cwheel"></table>
-        <p class="note" style="margin:10px 0 0">Blends: same code, ±1, A↔B, diagonal (+1 A→B, −1 B→A). Energy boosts: +2 (a tone up), +7 (a semitone up); cut rather than layer.</p>
-        <div class="sep"></div>
-        <h3>How it adapts</h3>
-        <p class="note" style="margin:0">Levels 1 and 2 are gentle: 75% moves you up, and level 2 only steps back under 40%. From level 3, finish a block with 85% or better (80% for Harmonic mixing) to move up; under 50% steps back one. Each new level opens with a short lesson, and a block that misses the mark ends with a review of your mix-ups. Levels change answer sets, step sizes (dB, cents, Q) and source material. Use headphones for stereo, reverb and the 31 Hz / 16 kHz bands.</p>
-      </section>
-    </aside>
+  <div id="welcome" hidden></div>
+
+  <div id="app">
+    <h1 class="sr">Ear Lab</h1>
+    <div class="deckrow">
+      <div class="eyebrow" id="dateline">Daily session</div>
+      <div class="readouts">
+        <div class="lcd"><b id="hdrStreak">0</b><small>day streak</small></div>
+        <div class="lcd"><b id="hdrMin">0:00</b><small>of 25:00 today</small></div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <main class="panel" id="stage" aria-live="polite"></main>
+      <aside class="side">
+        <section class="panel" id="progress"></section>
+        <section class="panel">
+          <h3>Camelot wheel</h3>
+          <div class="cwheel" id="cwheelSvg"></div>
+          <table class="sr" id="cwheel"></table>
+          <p class="note" style="margin:12px 0 0">Blends: same code, ±1, A↔B, diagonal (+1 A→B, −1 B→A). Energy boosts: +2 (a tone up), +7 (a semitone up); cut rather than layer.</p>
+        </section>
+        <section class="panel">
+          <h3>Frequency map</h3>
+          <table class="fmap" id="fmap"></table>
+        </section>
+        <section class="panel">
+          <h3>How it adapts</h3>
+          <p class="note">Score 75% on levels 1–2, then 85% (80% in Harmonic mixing), and the skill moves up a level. Under 50% (40% on level 2) it steps back. Each new level opens with a lesson; a block that misses the mark ends with a review. Use headphones for stereo, reverb and the 31 Hz and 16 kHz bands.</p>
+        </section>
+      </aside>
+    </div>
   </div>
 </div>
 
@@ -499,7 +668,7 @@ const DEG=[
   {l:"♭3",n:"Me",fn:"Borrowed minor 3rd",t:"The blue note in a major key. Melts down to 2.",res:2},
   {l:"3",n:"Mi",fn:"Mediant",t:"Stable. The note that makes the key sound major.",res:0},
   {l:"4",n:"Fa",fn:"Subdominant",t:"Leans down a half step onto 3.",res:4},
-  {l:"♯4",n:"Fi",fn:"Raised 4th (tritone)",t:"The most unstable note in the key. Pushes up a half step to 5.",res:7},
+  {l:"♯4",n:"Fi",fn:"Raised 4th (tritone)",t:"A tritone above home and the least stable note here. Pushes up a half step to 5.",res:7},
   {l:"5",n:"Sol",fn:"Dominant",t:"Stable and strong, a second home. Happy to rise a 4th to 1.",res:12},
   {l:"♭6",n:"Le",fn:"Borrowed minor 6th",t:"Sighing and dark. Falls a half step to 5.",res:7},
   {l:"6",n:"La",fn:"Submediant",t:"Soft and open; the relative minor's root. Leans down to 5.",res:7},
@@ -516,14 +685,14 @@ const IV_SETS=[[4,7,12],[3,4,5,7,12],[2,3,4,5,7,9,12],ALL12,ALL12.concat([14,15,
 const CH={
   maj:["Major",[[0,1],[4,3],[7,5]],"Bright and settled. A major 3rd with a minor 3rd on top."],
   min:["Minor",[[0,1],[3,3],[7,5]],"Darker but still settled. A minor 3rd with a major 3rd on top."],
-  dim:["Diminished",[[0,1],[3,3],[6,5]],"Small and tense. Two minor 3rds stacked; the ♭5 makes a tritone with the root."],
-  aug:["Augmented",[[0,1],[4,3],[8,5]],"Floating and unresolved. Two major 3rds stacked; the ♯5 wants to keep rising."],
-  sus2:["Sus2",[[0,1],[2,2],[7,5]],"Open and neutral, neither major nor minor: the 2 replaces the 3rd."],
-  sus4:["Sus4",[[0,1],[5,4],[7,5]],"Suspended. The 4 rubs against the 5 and wants to fall to the 3rd."],
+  dim:["Diminished",[[0,1],[3,3],[6,5]],"Small and tense, like a minor chord squeezed. Two minor 3rds stacked; the ♭5 makes a tritone with the root."],
+  aug:["Augmented",[[0,1],[4,3],[8,5]],"Floating and unresolved, like a major chord stretched. Two major 3rds stacked; the ♯5 wants to keep rising."],
+  sus2:["Sus2",[[0,1],[2,2],[7,5]],"Open and neutral, neither major nor minor: the 2 replaces the 3rd. Lighter than Sus4, with less pull."],
+  sus4:["Sus4",[[0,1],[5,4],[7,5]],"Suspended and expectant. The 4 sits where the 3rd should be and wants to fall onto it."],
   maj7:["Maj7",[[0,1],[4,3],[7,5],[11,7]],"Lush and soft. The 7 sits a half step under the octave."],
-  dom7:["Dom7",[[0,1],[4,3],[7,5],[10,7]],"Bluesy and restless, the V chord. The 3 and ♭7 form a tritone that wants to resolve."],
+  dom7:["Dom7",[[0,1],[4,3],[7,5],[10,7]],"Bluesy and restless, the V chord. The ♭7 sits a whole step under the octave and makes a tritone with the 3, which wants to resolve."],
   m7:["Min7",[[0,1],[3,3],[7,5],[10,7]],"Smooth and mellow. A minor triad with a relaxed ♭7."],
-  m7b5:["Min7♭5",[[0,1],[3,3],[6,5],[10,7]],"Half-diminished: dark and searching. The ii chord of a minor key."],
+  m7b5:["Min7♭5",[[0,1],[3,3],[6,5],[10,7]],"Half-diminished: dark and searching, the ii chord of a minor key. A diminished triad with a ♭7; Dim7 lowers that 7th a half step more."],
   dim7:["Dim7",[[0,1],[3,3],[6,5],[9,7]],"Suspense-film tension. Minor 3rds all the way up, perfectly symmetrical."],
   mmaj7:["MinMaj7",[[0,1],[3,3],[7,5],[11,7]],"Noir tension: a minor triad clashing with a major 7."],
   maj9:["Maj9",[[0,1],[4,3],[7,5],[11,7],[14,9]],"Airy and wide. Maj7 with a 9 on top."],
@@ -561,7 +730,7 @@ function chAmbiguous(t,inv,set){
   return set.some(k=>k!==t && CH[k][1].length===tones.length && CH[k][1].every(x=>pcs.has(x[0]%12)));
 }
 const BAND_DESC={31:"Sub rumble",63:"Sub · kick weight",125:"Bass body",250:"Warmth · mud",500:"Boxy",1000:"Honk · nasal",2000:"Presence · bite",4000:"Edge · harsh",8000:"Sibilance · crisp",16000:"Air"};
-const BAND_TIP={31:"Felt more than heard. Cut it on almost everything but kick and sub.",63:"Kick thump, 808 fundamental. Where the sub lives.",125:"Bass guitar and synth bass body, low male vocal chest.",250:"Fullness or mud. The usual cut on guitars, pads and vocals.",500:"Cardboard, boxy tone. Small cuts open up a busy mix.",1000:"Honk and nasal tone; the ear's focus. Telephone voice.",2000:"Bite and attack. Vocal intelligibility, guitar pick.",4000:"Edge and harshness; ear fatigue lives here.",8000:"Sibilance, hi-hat sizzle, de-esser territory.",16000:"Air and sheen. Gentle shelves, never surgical."};
+const BAND_TIP={31:"Felt more than heard; small speakers can't play it. Cut it on almost everything but kick and sub.",63:"Kick thump, 808 fundamental. Where the sub lives.",125:"Bass guitar and synth bass body, low male vocal chest.",250:"Fullness or mud. The usual cut on guitars, pads and vocals.",500:"Cardboard, boxy tone. Small cuts open up a busy mix.",1000:"Honk and nasal tone, the middle of the telephone band. A boost sounds like a voice through a cheap speaker.",2000:"Bite and attack. Vocal intelligibility, guitar pick.",4000:"Edge and harshness. The ear is most sensitive around here, so boosts tire it fast.",8000:"Sibilance, hi-hat sizzle, de-esser territory.",16000:"Air and sheen. Gentle shelves, never surgical."};
 const FREQ_CFG=[{bands:[125,1000,8000],g:15,pm:false,src:"keys"},{bands:[125,500,2000,8000],g:12,pm:false,src:"keys"},
   {bands:[63,125,250,500,1000,2000,4000,8000],g:9,pm:false,src:"groove"},{bands:[63,125,250,500,1000,2000,4000,8000,16000],g:9,pm:true,src:"groove"},
   {bands:[31,63,125,250,500,1000,2000,4000,8000,16000],g:6,pm:true,src:"groove"}];
@@ -658,7 +827,7 @@ function camRel(ka,kb){
 
 const M={
  degrees:{name:"Scale degrees",desc:"Hear the key, name the note's function",
-  tip:"Sing the tonic back after the cadence, then walk up or down to the note. Hear where it wants to resolve: 7 pulls to 1, 4 leans to 3.",
+  tip:"Sing 1 right after the cadence, then walk up the scale until you reach the note. If it is near the top, walk down from the high 1 instead. Then feel where it wants to go: 7 pulls up to 1, 4 leans down to 3.",
   gen(r,L){ const tonic=55+Math.floor(r()*10), set=DEG_SETS[L-1], s=pick(r,set), key=ROOT_NAME[tonic%12];
    const sp=x=>spell(key,x,DEG_LET[x]), scale=[0,2,4,5,7,9,11].map(sp).join(" ");
    const cad=t=>{ [[0,4,7],[0,5,9],[-1,2,7],[0,4,7]].forEach((c,i)=>{ chord(c.map(x=>tonic+x),t+i*0.6,0.75); note(m2f(tonic-12+[0,5,7,0][i]),t+i*0.6,0.75,0.12); }); };
@@ -667,7 +836,7 @@ const M={
    return {prompt:`Key of ${key} major (${scale}). After the I–IV–V–I cadence, which scale degree is the last note?`,
     review(p){ const pi=+p, d=DEG[s];
      const lines=[["Answer",`${d.l} · ${d.n} · ${d.fn}: ${sp(s)}`],
-                  ["From the tonic",s===0?`${key} itself`:`${ivLong(s)} above ${key} (${s} semitones)`],
+                  ["From the tonic",s===0?`${key} itself`:`${ivLong(s)} above ${key} (${s} semitone${s>1?"s":""})`],
                   ["Tendency",d.t]];
      const sounds=[{label:"Hear it resolve",fn:()=>{const t=start(); I(t); note(m2f(tonic+s),t+1.1,0.9,0.3); note(m2f(tonic+d.res),t+2.0,1.6,0.3); sched(d.l+" → "+DEG[d.res%12].l,t+1.1);}}];
      if(pi!==s){ const g=Math.abs(pi-s);
@@ -681,18 +850,18 @@ const M={
     explain:`${DEG[s].l} (${DEG[s].n}): ${sp(s)} in ${key} major.`};
   }},
  intervals:{name:"Intervals",desc:"Melodic and harmonic, up to compound",
-  tip:"Name the quality first (consonant, open, tense), then the size. Thirds and sixths are sweet; seconds and sevenths rub; the tritone is unstable.",
+  tip:"First decide small, medium or large, then listen to the character. 3rds and 6ths sound sweet; 4ths, 5ths and octaves sound open and hollow; 2nds and 7ths sound tense; the tritone sounds unstable. If you are unsure, sing the two notes back.",
   gen(r,L){ const root=50+Math.floor(r()*12), set=IV_SETS[L-1], s=pick(r,set);
    let dir=L<=3?"asc":L===4?pick(r,["asc","desc"]):pick(r,["asc","desc","harm"]); if(s>12&&dir==="desc") dir="asc"; // L1–3 ascending only
    const play=(t,d)=>{ const v=0.3; if(d==="harm"){chord([root,root+s],t,1.8);} else if(d==="asc"){note(m2f(root),t,1.1,v);note(m2f(root+s),t+0.75,1.4,v);} else {note(m2f(root+s),t,1.1,v);note(m2f(root),t+0.75,1.4,v);} };
    const dl={asc:"Ascending",desc:"Descending",harm:"Harmonic"}[dir];
    return {prompt:`${dl} interval. Name it.`,
     sounds:[{label:"Play",fn:()=>play(start(),dir)},{label:"Together",fn:()=>play(start(),"harm")}],
-    choices:set.map(x=>({id:String(x),label:IV[x][0],sub:x+" st"})), answer:String(s),
-    explain:`${IV[s][1][0].toUpperCase()+IV[s][1].slice(1)}, ${s} semitones (${NOTE_NAMES[root%12]} to ${NOTE_NAMES[(root+s)%12]}).`};
+    choices:set.map(x=>({id:String(x),label:IV[x][0],sub:x+(x>1?" semitones":" semitone")})), answer:String(s),
+    explain:`${IV[s][1][0].toUpperCase()+IV[s][1].slice(1)}, ${s} semitone${s>1?"s":""} (${dir==="desc"?`${NOTE_NAMES[(root+s)%12]} down to ${NOTE_NAMES[root%12]}`:dir==="harm"?`${NOTE_NAMES[root%12]} and ${NOTE_NAMES[(root+s)%12]} together`:`${NOTE_NAMES[root%12]} up to ${NOTE_NAMES[(root+s)%12]}`}). ${IV_CHAR[s]}`};
   }},
  chords:{name:"Chord quality",desc:"Triads to 13ths, in varied voicings and sounds",
-  tip:"Listen for the third first (major or minor), then the fifth (perfect, flat or sharp), then what sits on top: a 6, a 7th, a 9. The sound changes every question (keys, pad, pluck, organ) and some chords are spread open: judge the intervals, not the timbre.",
+  tip:"Listen for the 3rd first (major or minor), then the 5th (perfect, flat or sharp), then what sits on top: a 6, a 7th, a 9. The instrument changes every question (keys, pad, pluck, organ), so ignore the tone and follow the notes. Arpeggio plays the notes one by one when the block chord is unclear.",
   gen(r,L){ const set=CH_SETS[L-1], root=46+Math.floor(r()*13), rn=ROOT_NAME[root%12], t=pick(r,set), c=CH[t];
    let inv=0;
    if(L>=4 && c[1].length<=4 && !CH_NOINV.has(t)){ const i=Math.floor(r()*c[1].length); if(!chAmbiguous(t,i,set)) inv=i; }
@@ -708,7 +877,7 @@ const M={
    return {prompt:`Name the chord quality${L>=4?" (it may be inverted)":""}.`,
     sounds:[{label:"Block",fn:()=>chord(notes,start(),2.4,0,tim)},{label:"Arpeggio",fn:()=>chord(notes,start(),2.6,0.3,tim)},{label:"Bass, then chord",fn:()=>bassFirst(start(),notes)}],
     choices:set.map(k=>({id:k,label:CH[k][0],sub:formula(k)})), answer:t,
-    review(p){ const voiced=chordNotes(rn,v.tt), stack=v.n.slice(1).map((m,i)=>{ const d=m-v.n[i]; return IV[d]?IV[d][0]:d+" st"; }).join(" + ");
+    review(p){ const voiced=chordNotes(rn,v.tt), stack=v.n.slice(1).map((m,i)=>{ const d=m-v.n[i]; return IV[d]?IV[d][0]:d+" semitones"; }).join(" + ");
      const lines=[["Answer",`${c[0]} on ${rn}: ${chordNotes(rn,c[1]).join(" ")} (${formula(t)})`],
                   ["Voicing",`${INV[inv]}${open?", open (spread) voicing":""}, ${voiced[0]} in the bass, played on ${TIM_NAME[tim]}. Low to high: ${voiced.join(" ")}, stacked ${stack}`],
                   ["Sound",c[2]]];
@@ -722,7 +891,7 @@ const M={
     explain:`${c[0]} (${formula(t)}) on ${rn}, ${INV[inv]}${open?", open voicing":""}.`};
   }},
  freq:{name:"Frequency bands",desc:"Find the boosted or cut octave",
-  tip:"Toggle EQ in and bypass. Ask which word fits the change: rumble, body, mud, box, honk, bite, edge, sizzle or air. Then check the map.",
+  tip:"Toggle EQ in and Bypass a few times. First decide low, middle or high, then pick the word that fits the change: rumble, body, mud, box, honk, bite, edge, sizzle or air. The frequency map lists them.",
   gen(r,L){ const cfg=FREQ_CFG[L-1], f=pick(r,cfg.bands), sign=cfg.pm&&r()<0.5?-1:1;
    const src=S.freqSrc==="auto"?cfg.src:S.freqSrc, g=cfg.g*sign;
    const q={f,g,src};
@@ -732,10 +901,10 @@ const M={
     layout:cfg.pm?"freqpm":"freq", bands:cfg.bands, gdb:cfg.g,
     sounds:[{id:"in",label:"EQ in",fn:()=>eqPlay(q,true)},{id:"out",label:"Bypass",fn:()=>eqPlay(q,false)},{id:"stop",label:"Stop",fn:stopAll}],
     choices, answer:cfg.pm?(sign>0?"+":"-")+f:String(f),
-    explain:`${sign>0?"+":"−"}${cfg.g} dB at ${fmtF(f)}Hz: ${BAND_DESC[f].toLowerCase()}. ${BAND_TIP[f]}`};
+    explain:`${sign>0?"+":"−"}${cfg.g} dB at ${fmtF(f)} Hz: ${BAND_DESC[f].toLowerCase()}. ${BAND_TIP[f]}`};
   }},
  camelot:{name:"Harmonic mixing",desc:"Camelot moves: 7A→8A, 7A→6A, 7A→7B, diagonals, boosts",
-  tip:"Camelot wheel: the numbers step by 5ths, A is minor, B is major. Lock onto Loop A's home chord, then ask whether Loop B keeps the same notes (same key, ±1, A↔B) or drags new ones in. Use Blend: compatible keys melt together, clashes rub. Like two real tracks, the loops differ (pads, stabs, arps, hooks, broken keys), so judge the notes, not the texture.",
+  tip:"Camelot wheel: the numbers step by 5ths, A is minor, B is major. Lock onto Loop A's home chord, then press Blend: compatible keys melt together, clashes rub. From level 3 the loops play different parts (pads, stabs, arps, hooks), like two real tracks, so listen to the notes and ignore the sound.",
   gen(r,L){ const cfg=CAM_LV[L-1], k1=cam(1+Math.floor(r()*12),r()<0.5?"A":"B"), mv=pick(r,cfg.moves);
    /* each loop is its own track: own progression, own idea (from level 2 the two loops never share an idea) */
    const ideas=Object.keys(CAM_IDEAS), ideaA=pick(r,ideas), ideaB=L>=3?pick(r,ideas.filter(x=>x!==ideaA)):ideaA;
@@ -765,13 +934,13 @@ const M={
                :`Loop A is in ${nm1}. Which Camelot key is Loop B in?`;
    const why=m=>{ const sh=camShared(k1,keyOfMove(m)).n; return {
      same:"Same seven notes, same home note. The safest blend there is: layer the two tracks as long as you like; only the groove and sound change.",
-     up1:"One step clockwise is up a 5th, toward the dominant. Six of seven notes are shared, so the blend is smooth and the new key feels like a gentle lift. The bread-and-butter DJ move.",
-     down1:"One step anticlockwise is down a 5th, toward the subdominant. Six of seven notes are shared, so the blend is smooth; the mood settles rather than lifts.",
+     up1:"One step clockwise is up a 5th, toward the dominant. Six of seven notes are shared and the odd one out moves up a half step, so the blend is smooth and the new key feels like a gentle lift. The bread-and-butter DJ move.",
+     down1:"One step anticlockwise is down a 5th, toward the subdominant. Six of seven notes are shared and the odd one out drops a half step, so the blend is smooth and the mood settles.",
      rel:"Same number, other letter: the relative major or minor. Identical notes with a different home note, so nothing clashes while the mood flips: A→B brightens, B→A darkens.",
      diag:k1.l==="A"?"Diagonal: +1 and into major, i.e. the relative major of the +1 key. Six of seven notes are shared, so it still blends, and you get a lift and a brighter mood in one move."
                     :"Diagonal: −1 and into minor, i.e. the relative minor of the −1 key. Six of seven notes are shared, so it still blends while the mood darkens and settles.",
      boost2:"+2 on the wheel lifts the key a whole step. Only five notes are shared, so keep the overlap short and swap on a phrase; the rise in pitch reads as a jolt of energy.",
-     boost7:`+7 on the wheel is a semitone up, the classic 'truck-driver' key change. Only ${sh} notes are shared, so don't layer: cut on the downbeat or out of a breakdown and it lands as a lift, not a clash.`,
+     boost7:`+7 on the wheel is a semitone up, the classic 'truck-driver' key change. Only ${sh} notes are shared, so don't layer: cut on the downbeat or out of a breakdown, and the jump reads as a lift.`,
      clash:`${cdn===6?"Straight across the wheel":(sd>0?"+":"−")+Math.abs(sd)+" steps round the wheel"}${csw?" plus a mode switch":""}: only ${sh} of 7 notes shared, so the out-of-key notes rub in the blend. Avoid long overlaps: cut on a drop, ride a drums-only section, or walk round the wheel in compatible moves.`}[m]; };
    return {prompt,choices,answer,
     sounds:[{label:"A → B",fn:()=>pair(k1,k2,"Loop A","Loop B",SA)},{label:"Blend",fn:()=>blend(k1,k2)},
@@ -793,18 +962,18 @@ const M={
        sounds.push({label:"Correct → yours",fn:()=>pair(k2,ky,c2+" (correct)",cy+" (yours)")},
                    {label:"Blend into yours",fn:()=>blend(k1,ky,cy)}); }
      return {lines,sounds}; },
-    explain:`${c1} → ${c2}: ${mvLab(mv)}.`};
+    wheel:{from:c1,to:c2}, explain:`${c1} → ${c2}: ${mvLab(mv)}.`};
   }},
  level:{name:"Level matching",desc:"Which is louder, down to 0.5 dB",studio:true,
-  tip:"Louder almost always sounds better, which is why every A/B in mixing must be level matched. Train the smallest step you can trust.",
+  tip:"Louder almost always sounds better, which is why every A/B in mixing must be level matched. Pick one element, like the hats or the kick, and compare it on A and B. Play A → B more than once before you answer.",
   gen(r,L){ const d=DIFFS[L-1], loud=r()<0.5?"A":"B", off=pick(r,[0,1,2]), ga=loud==="A"?dbLin(d):1, gb=loud==="B"?dbLin(d):1, base=0.7;
    const pa=t=>playBuf(assets.groove,t,off,1.8,base*ga), pb=t=>playBuf(assets.groove,t,off,1.8,base*gb);
    return {prompt:"The same clip, twice. Which one is louder?",
     sounds:[{label:"A → B",fn:()=>{const t=start(); pa(t); pb(t+2.1); sched("A",t); sched("B",t+2.1); sched("",t+3.9);}},{label:"A",fn:()=>pa(start())},{label:"B",fn:()=>pb(start())}],
-    choices:[{id:"A",label:"A",sub:"louder"},{id:"B",label:"B",sub:"louder"}], answer:loud, explain:`${loud} was ${d} dB louder.`};
+    choices:[{id:"A",label:"A",sub:"louder"},{id:"B",label:"B",sub:"louder"}], answer:loud, explain:`${loud} was ${d} dB louder. The louder play also sounds closer, with a little more low end and top end.`};
   }},
  stereo:{name:"Stereo position",desc:"Place a source on the pan axis",studio:true,
-  tip:"Headphones on, both sides. L100 ref should sound only in your left ear and R100 ref only in your right; if they sound the same, your output is mono (phone speaker, one earbud, Bluetooth hands-free or a mono-audio setting). Anchor on the three references, then place the phrase between them.",
+  tip:"Headphones on, both sides. Anchor on the three references (L100, Centre, R100), then place the phrase between them: find the side first, then how far.",
   gen(r,L){ const set=PANS[L-1], p=pick(r,set), b=62+Math.floor(r()*10), tim=pick(r,["pluck","keys"]);
    const fig=pick(r,[[0,4,7,12],[0,3,7,10],[12,7,4,0],[0,7,4,9],[0,5,7,12]]).map(x=>b+x);
    const phrase=(t,pan)=>stereoPhrase(t,pan,fig,tim);
@@ -813,13 +982,13 @@ const M={
     choices:set.map(x=>({id:String(x),label:panLabel(x),sub:""})), answer:String(p), explain:`Panned ${panLabel(p)}.`};
   }},
  dynamics:{name:"Compression",desc:"Spot the compressed clip, loudness matched",studio:true,
-  tip:"Both clips have the same RMS level. Listen to the kick and snare attack: compression flattens the peaks and lifts the space between hits.",
+  tip:"Both clips have the same average loudness (RMS), so loudness is no clue. Listen to the kick and snare attack: compression softens the hits and brings up the sound between them.",
   gen(r,L){ const comp=r()<0.5?"A":"B", cb=assets.comp[L], dry=assets.groove;
    const pa=t=>playBuf(comp==="A"?cb:dry,t,0,4,0.9), pb=t=>playBuf(comp==="B"?cb:dry,t,0,4,0.9);
    return {prompt:"One clip is compressed and loudness matched. Which one?",
     sounds:[{label:"A → B",fn:()=>{const t=start(); pa(t); pb(t+4.3); sched("A",t); sched("B",t+4.3); sched("",t+8.3);}},{label:"A",fn:()=>pa(start())},{label:"B",fn:()=>pb(start())}],
     choices:[{id:"A",label:"A",sub:"compressed"},{id:"B",label:"B",sub:"compressed"}], answer:comp,
-    explain:`${comp} had ${RATIOS[L-1]}:1 at −30 dB threshold, 2 ms attack. Transients were the giveaway.`};
+    explain:`${comp} was compressed (${RATIOS[L-1]}:1, threshold −30 dB, 2 ms attack): softer hits and a fuller sound between them.`};
   }},
  saturation:{name:"Saturation",desc:"Hear harmonic drive, loudness matched",studio:true,
   tip:"Saturation rounds the peaks and adds upper harmonics. It sounds thicker and slightly closer. Focus on the bass and the hats.",
@@ -828,10 +997,10 @@ const M={
    return {prompt:"One clip runs through a soft-clip saturator. Which one?",
     sounds:[{label:"A → B",fn:()=>{const t=start(); pa(t); pb(t+4.3); sched("A",t); sched("B",t+4.3); sched("",t+8.3);}},{label:"A",fn:()=>pa(start())},{label:"B",fn:()=>pb(start())}],
     choices:[{id:"A",label:"A",sub:"saturated"},{id:"B",label:"B",sub:"saturated"}], answer:sat,
-    explain:`${sat} had tanh drive ×${DRIVES[L-1]}, RMS matched.`};
+    explain:`${sat} was saturated (soft-clip drive ×${DRIVES[L-1]}), matched in loudness: fuzz on the bass and rounder peaks.`};
   }},
  tuning:{name:"Fine tuning",desc:"Higher or lower, down to 5 cents",studio:true,
-  tip:"Hold the first pitch in your head; don't compare loudness or timbre. Under 10 cents you're hearing what a tuner shows.",
+  tip:"Hum the first note quietly, then hear whether the second sits above or below your hum. Use Slow if the notes go by too fast. Ignore loudness and tone; only the pitch moves.",
   gen(r,L){ const c=CENTS[L-1], dir=r()<0.5?1:-1, f=196*Math.pow(2,r()*1.2), f2=f*Math.pow(2,dir*c/1200);
    return {prompt:"Is the second note higher or lower than the first?",
     sounds:[{label:"Play",fn:()=>{const t=start(); note(f,t,1.1,0.3); note(f2,t+1.3,1.2,0.3);}},{label:"Slow",fn:()=>{const t=start(); note(f,t,1.8,0.3); note(f2,t+2.2,1.8,0.3);}}],
@@ -839,13 +1008,13 @@ const M={
     explain:`${dir>0?"Higher":"Lower"} by ${c} cents (${f.toFixed(1)} → ${f2.toFixed(1)} Hz).`};
   }},
  reverb:{name:"Reverb decay",desc:"Estimate RT60 of the space",studio:true,
-  tip:"Count the tail after the chord stab and after the pluck. Compare with the dry reference to separate the source from the room.",
+  tip:"Listen after the chord stab and after the pluck and count how long the tail rings. At 120 BPM one beat is half a second. Play Dry ref to hear where the sound itself stops.",
   gen(r,L){ const set=DECAYS[L-1], d=pick(r,set);
    const play=(t,dec)=>{ const s=ctx.createBufferSource(); s.buffer=dec?assets.rev[dec]:assets.hit; s.connect(bus); s.start(t); };
    return {prompt:"How long is the reverb decay (RT60)?",
     sounds:[{label:"Play",fn:()=>play(start(),d)},{label:"Dry ref",fn:()=>play(start(),0)}],
     choices:set.map(x=>({id:String(x),label:x===0?"Dry":x+" s",sub:x===0?"no reverb":x<0.7?"room":x<1.6?"hall":"cathedral"})), answer:String(d),
-    explain:d===0?"It was dry.":`${d} s decay.`};
+    explain:d===0?"It was dry: no tail after the stab and the pluck.":`${d} s decay: ${d<0.7?"a small room":d<1.6?"a hall":"a big hall or cathedral"}.`};
   }},
  mixed:{name:"Studio mix-up",desc:"One of each studio drill, at your levels",studio:true,
   tip:"Sunday review: every studio drill shuffled at its current level. No level changes today; just see what holds.",
@@ -855,9 +1024,9 @@ const M={
    Each skill has a primer (about), a focus for each level (lv), and items(L): that level's answer options as playable
    examples, {id, label, what, play(t) → seconds}. A/B drills (ab) get a before/after demo instead of options.
    The mini-lesson shows before the first block at a new level; the review lesson after a block that misses the level-up mark. */
-const IV_CHAR={1:"The smallest step: a tense rub.",2:"One plain scale step.",3:"Dark and sweet: the first step of a minor chord.",4:"Bright and sweet: the first step of a major chord.",
-  5:"Open and rising, like a call to attention.",6:"Unstable and ambiguous, exactly half an octave.",7:"Hollow and strong: the power-chord sound.",8:"A dark, yearning leap.",
-  9:"Warm, wide and sweet.",10:"A bluesy, unresolved stretch.",11:"Just short of the octave: sharp and dissonant.",12:"The same note, higher.",
+const IV_CHAR={1:"The smallest step: a tense rub.",2:"One plain scale step.",3:"Dark and sweet: the bottom of a minor chord.",4:"Bright and sweet: the bottom of a major chord.",
+  5:"Open and rising, like a call; less settled than the 5th.",6:"Unstable and ambiguous, exactly half an octave.",7:"Hollow and strong: the power-chord sound.",8:"A dark, yearning leap.",
+  9:"Warm, wide and sweet.",10:"A bluesy, unresolved stretch.",11:"One half step short of the octave: sharp and tense.",12:"The same note, higher.",
   14:"A major 2nd plus an octave.",15:"A minor 3rd plus an octave.",16:"A major 3rd plus an octave.",17:"A perfect 4th plus an octave.",19:"A perfect 5th plus an octave."};
 function lsFreqDemo(f,g,src,t){
   const s=ctx.createBufferSource(); s.buffer=src==="keys"?assets.keys:assets.groove;
@@ -876,69 +1045,69 @@ function camItem(m,k1){
 }
 const abDemo=(label,what,bufA,bufB,la,lb)=>({id:"demo",label,what,play:t=>{ playBuf(bufA,t,0,4,0.9); playBuf(bufB,t+4.3,0,4,0.9); sched(la,t); sched(lb,t+4.3); sched("",t+8.3); return 8.4; }});
 const LES={
- degrees:{about:"A scale degree is a note's job in the key, not its letter name. The I–IV–V–I cadence sets the key; then you judge where the last note sits against home (1). Stable notes (1, 3, 5) feel at rest; the others lean toward a neighbour.",
-  lv:["Only the three notes of the home chord. 1 sounds finished; 3 is sweet and settled, just above it; 5 is open and strong, higher still. Sing 1 after the cadence and ask: am I on it, a little above it, or well above it?",
-      "Major pentatonic: 2 and 6 join 1, 3 and 5. There are no half steps yet, so nothing sounds harsh. 2 sits just above home and wants to fall back to 1; 6 is soft and floats above 5.",
-      "The full major scale: 4 and 7 arrive, the two notes with the strongest pull. 7 leans hard up to 1; 4 sags down onto 3. If a note sounds itchy, it is probably one of these two.",
-      "Borrowed notes: ♭3 and ♭7 from minor and the blues. Against a major cadence ♭3 sounds bluesy and ♭7 sounds like a rock or Mixolydian riff.",
-      "All 12 notes. The last chromatic ones (♭2, ♯4, ♭6) are the darkest and least stable: ♭2 falls to 1, ♯4 climbs to 5, ♭6 sighs down to 5."],
+ degrees:{about:"A scale degree names a note by its job in the key. The I–IV–V–I cadence sets home (1); then you judge where the last note sits against it. Stable notes (1, 3, 5) feel at rest; the others lean toward a neighbour.",
+  lv:["Only the three notes of the home chord. 1 sounds finished, 3 is sweet and settled a little above it, and 5 is open and strong, higher still. Sing 1 after the cadence and ask whether the note is on it, a little above it or well above it.",
+      "Major pentatonic: 2 and 6 join 1, 3 and 5, with no half steps yet. 2 sits a step above home and wants to fall back to 1; 6 floats a step above 5 and wants to sink onto it. The usual mix-ups are 2 with 3 and 6 with 5: sing up from 1 and count the steps.",
+      "The full major scale: 4 and 7 arrive, the two notes with the strongest pull. 7 leans hard up to 1 and 4 sags down onto 3; each sits a half step from the note it wants. If a note sounds itchy, it is probably one of these two.",
+      "♭3 and ♭7 join, borrowed from minor and the blues. Each sits a half step below a note you know: ♭3 sounds bluesy and sinks to 2, where 3 sounds settled; ♭7 sounds like a rock riff and drops to 6, where 7 pushes up to 1. If the note sounds bluesy and wants to fall, pick the flat one.",
+      "All 12 notes: ♭2, ♯4 and ♭6 join, the darkest and least stable. ♭2 falls to 1, ♯4 climbs to 5 and ♭6 sighs down to 5. Each sits a half step from a note you know, so name that neighbour first, then decide which side of it you are on."],
   items:L=>DEG_SETS[L-1].map(x=>({id:String(x),label:`${DEG[x].l} · ${DEG[x].n}`,what:`${DEG[x].fn}. ${DEG[x].t}`,
     play:t=>{ chord([60,64,67],t,1.0); note(m2f(48),t,1.0,0.12); note(m2f(60+x),t+1.1,1.5,0.3); sched("Home chord (C)",t); sched(DEG[x].l,t+1.1); sched("",t+2.6); return 2.7; }}))},
  intervals:{about:"An interval is the distance between two notes, counted in semitones. Learn each one by its character first (sweet, open, tense, hollow), then confirm the size.",
-  lv:["Three very different sizes, all going up: the major 3rd (bright and sweet, the start of a major chord), the perfect 5th (hollow and strong, the power-chord sound) and the octave (the same note, higher).",
-      "The minor 3rd and the perfect 4th join. The minor 3rd is the darker sibling of the major 3rd. The 4th is open and rising, like a call; compare it with the 5th, which sounds more settled.",
-      "Seconds and sixths: the major 2nd is a single scale step, the major 6th a wide, warm leap. Still ascending only.",
-      "All 12 intervals, going up and coming down. New: m2 (the tightest rub), the tritone (unstable), m6, m7 and M7 (just short of the octave). A falling interval sounds different from the same one rising, so check it against the rising version.",
-      "Harmonic intervals (both notes at once) and compound ones beyond the octave. For harmonic pairs judge how smooth or rough they sound; for compound ones fold them down an octave (a 10th is a 3rd)."],
-  items:L=>IV_SETS[L-1].map(s=>({id:String(s),label:IV[s][0],what:`${IV[s][1][0].toUpperCase()+IV[s][1].slice(1)}, ${s} semitones. ${IV_CHAR[s]}`,
+  lv:["Three very different sizes, all going up: the major 3rd (bright and sweet, the start of a major chord), the perfect 5th (hollow and strong, the power-chord sound) and the octave (the same note, higher). Ask first whether the jump is small, medium or large.",
+      "The minor 3rd and the perfect 4th join. The minor 3rd is the darker sibling of the major 3rd, one semitone smaller. The 4th is open and sounds like it wants to keep going; the 5th, one step wider, sounds settled.",
+      "The major 2nd and major 6th join, still going up. The major 2nd is one scale step, the smallest gap so far. The major 6th is a wide, warm leap between the 5th and the octave: sweeter than the 5th and clearly short of the same note again.",
+      "The biggest step up: five new intervals (m2, tritone, m6, m7, M7) and falling intervals arrive together. Pair each new one with its neighbour: m2 with M2, the tritone with the 4th and 5th, m6 with M6, m7 and M7 with the octave. For a falling interval, press Together or sing it back upward, then name the size.",
+      "Harmonic intervals (both notes at once) and compound intervals beyond the octave join; compound ones only go up or sound together. For a harmonic pair, judge how smooth or rough it sounds: octaves, 5ths and 4ths blend, 3rds and 6ths are sweet, 2nds, 7ths and the tritone rub. For a compound interval, drop the top note an octave in your head: a 10th is a 3rd plus an octave."],
+  items:L=>IV_SETS[L-1].map(s=>({id:String(s),label:IV[s][0],what:`${IV[s][1][0].toUpperCase()+IV[s][1].slice(1)}, ${s} semitone${s>1?"s":""}. ${IV_CHAR[s]}`,
     play:t=>{ note(m2f(57),t,1.0,0.3); note(m2f(57+s),t+0.75,1.3,0.3); return 2.1; }}))},
  chords:{about:"Chord quality is the stack of intervals above the root. Find the 3rd first (major is bright, minor is dark), then the 5th (perfect, flat and tense, or sharp and floating), then anything on top.",
   lv:["Major or minor triads only. Major sounds bright and settled; minor sounds darker but just as settled. The only difference is the middle note, one semitone apart.",
-      "Diminished and augmented join. Diminished is a minor 3rd with a flat 5th: small and tense. Augmented is a major 3rd with a sharp 5th: floating and unresolved. If a chord doesn't feel at rest, it is one of these.",
-      "Colour chords: Sus2 and Sus4 (no 3rd, open), Maj7 (dreamy), Dom7 (bluesy, wants to move), Min7 (mellow), 6 and Add9 (bright but at rest). Some chords are spread open now: listen above the triad for the extra note.",
-      "Inversions start, so the root may not be in the bass. Use 'Bass, then chord' and judge the quality, not the lowest note. Min6, Min7♭5 and 7sus4 join.",
-      "Jazz and extended chords only: 9ths, altered dominants (7♯9, 7♭9), 13ths, Dim7 and MinMaj7. Every answer has a 6th or 7th, so decide major or minor 3rd first, then name the colour on top."],
+      "Diminished and augmented join. Diminished sounds like minor squeezed (minor 3rd, flat 5th): small and tense. Augmented sounds like major stretched (major 3rd, sharp 5th), so if a chord sounds major but won't settle, it is augmented.",
+      "Seven colour chords join: Sus2 and Sus4 (no 3rd, open), Maj7 (dreamy), Dom7 (bluesy, wants to move), Min7 (mellow), 6 and Add9 (bright but at rest). Find the triad first, then listen above it for the extra note: a 7 a half step under the octave means Maj7, a ♭7 a whole step under means Dom7 or Min7. Some chords are now spread open, so press Arpeggio when the block sounds blurred.",
+      "Inversions start, so the root may not be the lowest note. A major chord still sounds bright and a minor chord still dark: press 'Bass, then chord', hear the bass on its own, then judge the colour above it. Min6, Min7♭5 and 7sus4 join, and Sus2 leaves the set.",
+      "The triads leave: every chord now has four or more notes, and 9ths, altered dominants (7♯9, 7♭9), the 13, Dim7 and MinMaj7 join. Find the 3rd (major, minor, or none in 7sus4), then the 7th (a half step under the octave for major 7, a whole step under for ♭7, a minor 3rd under in Dim7), then the colour on top: 9, ♯9, ♭9 or 13. Add9, 6 and Min6 are the only ones with no 7th."],
   items:L=>CH_SETS[L-1].map(k=>({id:k,label:CH[k][0],what:`${formula(k)}; on C: ${chordNotes("C",CH[k][1]).join(" ")}. ${CH[k][2]}`,
     play:t=>{ chord(CH[k][1].map(x=>48+x[0]),t,2.2,0,"keys"); return 2.4; }}))},
- freq:{about:"A bell boost makes one octave of the spectrum louder; a cut makes it disappear. Each octave has its own word (body, mud, box, honk, bite, edge, sizzle, air). Toggle EQ in and Bypass: the change is the clue, not the overall sound.",
-  lv:["Three bands far apart with a big +15 dB boost on a keys bed: 125 Hz (bass body, boomy), 1 kHz (honky, nasal, like a phone) and 8 kHz (sizzle and crispness).",
-      "Four bands at +12 dB: 500 Hz (boxy, cardboard) joins, and the middle band moves up to 2 kHz (bite and presence).",
-      "Eight octave bands at +9 dB on a full groove. Neighbours are now one octave apart, so first find the region (low, mid, high), then compare the two closest words.",
-      "Boost or cut. A cut thins the sound (low cut), hollows it (mid cut) or dulls it (high cut). Decide boost or cut first, then where.",
-      "Ten bands including 31 Hz and 16 kHz, at only ±6 dB: real mixing moves. Use headphones or monitors for the extremes."],
+ freq:{about:"A bell boost makes one octave of the spectrum louder; a cut makes it quieter. Each octave has its own word (body, mud, box, honk, bite, edge, sizzle, air). Toggle EQ in and Bypass and listen to what changes between them.",
+  lv:["Three bands far apart, each with a big +15 dB boost on a keys bed: 125 Hz (bass body, boomy), 1 kHz (honky, nasal, like a phone) and 8 kHz (sizzle and crispness). Decide low, middle or high; that is the whole task at this level.",
+      "Four bands at +12 dB: 500 Hz (boxy, cardboard) joins, and the middle band moves up to 2 kHz (bite and presence). 500 Hz makes the sound hollow and boxed in; 2 kHz pushes it forward with a sharper edge.",
+      "Eight octave bands at +9 dB, and the source switches to a full groove with drums. New: 63 Hz (kick weight), 250 Hz (warmth or mud), 1 kHz (honk) and 4 kHz (edge). Neighbours are now one octave apart, so find the region first (low, mid, high), then choose between the two closest words.",
+      "Cuts arrive, and 16 kHz (air) joins. A cut is harder to hear than a boost because something goes missing: a low cut thins the sound, a mid cut hollows it, a high cut dulls it. If Bypass sounds fuller or brighter than EQ in, it was a cut; then find where.",
+      "31 Hz joins, so all ten octave bands are in play, at only ±6 dB: the size of real mixing moves. 31 Hz and 16 kHz need headphones or full-range monitors; laptop and phone speakers barely play them."],
   items:L=>{ const cfg=FREQ_CFG[L-1], src=S.freqSrc==="auto"?cfg.src:S.freqSrc;
     return cfg.bands.flatMap(f=>(cfg.pm?[1,-1]:[1]).map(s=>({id:cfg.pm?(s>0?"+":"-")+f:String(f),key:(s<0?"-":"")+f,label:`${cfg.pm?(s>0?"+":"−"):""}${fmtF(f)} Hz`,
       what:`${cfg.pm?(s>0?"Boost: ":"Cut: "):""}${BAND_DESC[f]}. ${BAND_TIP[f]}`,play:t=>lsFreqDemo(f,cfg.g*s,src,t)}))); }},
- camelot:{about:"The Camelot wheel numbers the keys 1–12 in steps of a fifth; A is minor, B is major. Moves that keep 6 or 7 of the 7 notes blend smoothly: same code, ±1, and A↔B. Every example here blends Loop A into Loop B so you can hear whether the notes rub.",
-  lv:["Compatible or clash? Compatible moves keep almost every note (same key, ±1, relative A↔B). Clashes jump far round the wheel and bring in notes that rub while the loops overlap. Press Blend and listen for the rub.",
-      "Name the move: Same key, +1, Relative or Clash. Relative keeps every note but flips the mood (minor ↔ major); +1 changes one note and lifts the energy. Both loops use the same kind of part, so only the key changes.",
-      "−1 and Diagonal join. −1 settles the mood (down a 5th); Diagonal is +1 plus a switch to major, a lift and a brighter mood in one move. The two loops now play different parts, like two real tracks.",
-      "Name the key: from Loop A's code, find Loop B's. The energy boosts arrive: +2 (a whole step up) and +7 (a semitone up). They work as cuts on a phrase, not as long blends.",
-      "Everything, clashes included, in key-naming form. Think in moves first, then count round the wheel."],
+ camelot:{about:"The Camelot wheel numbers the keys 1–12 in steps of a fifth; A is minor, B is major. Moves that keep 6 or 7 of the 7 notes blend smoothly: same code, ±1, A↔B and the diagonal. Every example here blends Loop A into Loop B so you can hear whether the notes rub.",
+  lv:["Compatible or clash? Compatible moves keep 6 or 7 of the 7 notes (same key, ±1, relative A↔B). Clashes jump far round the wheel and bring in notes that rub while the loops overlap, so press Blend and listen for the rub.",
+      "Name the move: Same key, +1, Relative or Clash. Same key and Relative share every note: with Same key both loops settle on the same home chord, while Relative moves home to a brighter or darker chord (A↔B). +1 swaps one note for one a half step higher and lifts the energy.",
+      "−1 and Diagonal join, and the loops now play different parts, like two real tracks. −1 is the mirror of +1: one note drops a half step and the mood settles. Diagonal changes number and letter at once (+1 A→B or −1 B→A) and still shares 6 notes, so you get the step and the mood change in one move.",
+      "Name the key: from Loop A's code, find Loop B's. The energy boosts arrive: +2 (a whole step up, 5 shared notes) and +7 (a semitone up, 2 shared notes); use them as short blends or cuts on a phrase. There are no clashes at this level, so every option is a real move: count round the wheel from Loop A.",
+      "Everything, clashes included, in key-naming form. Name the move first, then count round the wheel. A +7 boost rubs in a long blend too: it sounds like the whole key lifting a semitone, while a clash lands on an unrelated key."],
   items:L=>{ const k1=cam(8,"A"); return CAM_LV[L-1].q==="compat"?[camItem("ok",k1),camItem("clash",k1)]:[...new Set(CAM_LV[L-1].moves)].map(m=>camItem(m,k1)); }},
  level:{ab:true,about:"Louder almost always sounds better, so matching levels is the first skill in mixing and mastering: every A/B comparison has to be level matched to be fair. Here the same clip plays twice at different levels.",
   lv:["4 dB apart: clearly louder. Notice how the louder one also feels closer and fuller.","2.5 dB: still obvious once you know where to listen. Compare the kick and the hats rather than the whole mix.",
-      "1.5 dB: about one small fader nudge.","1 dB: the classic just-noticeable difference.","0.5 dB: mastering territory. Trust repeated listens, not the first impression."],
+      "1.5 dB: about one small fader nudge. Pick one element, like the hats, and follow it on both plays.","1 dB: around the smallest change most people can hear on music. Play A → B several times before you answer.","0.5 dB: mastering territory, below what most people notice. Trust repeated listens over the first impression."],
   items:L=>{ const d=DIFFS[L-1]; return [{id:"demo",label:`Reference, then +${d} dB`,what:"The same clip, raised on the second play. Listen for what changes besides volume.",
     play:t=>{ playBuf(assets.groove,t,0,1.8,0.7); playBuf(assets.groove,t+2.1,0,1.8,0.7*dbLin(d)); sched("Reference",t); sched(`+${d} dB`,t+2.1); sched("",t+3.9); return 4; }}]; }},
- stereo:{about:"Panning places a mono source between the speakers by changing its left/right balance. Wear headphones with both sides on and check them first: L100 must sound only in your left ear, R100 only in your right. If they sound the same, your output is mono (a phone speaker, one earbud, Bluetooth hands-free or a mono-audio setting), and this drill can't work until that's fixed.",
+ stereo:{about:"Panning places a mono source between the speakers by changing its left/right balance. Wear headphones with both sides on; the first stereo block opens with a quick headphone check.",
   lv:["Hard left, centre or hard right. At 100 the phrase is in one ear only; at centre it sits in the middle of your head.","Half-way positions (L50, R50) join: in both ears, but leaning to one side.",
-      "Thirds of the way (33, 66). Compare with the nearest reference before you answer.","Quarters (25, 50, 75).","Steps of 20: fine placement, like balancing a real mix."],
+      "Thirds of the way (33, 66) replace the halves. Compare with the nearest reference before you answer.","Quarters (25, 50, 75). Find the side first, then decide whether the phrase sits nearer the middle or nearer the edge.","Steps of 20: fine placement, like balancing a real mix. Same routine: side first, then how far."],
   items:L=>PANS[L-1].map(p=>({id:String(p),label:panLabel(p),
     what:p===0?"Centre: equal in both ears.":Math.abs(p)===1?`Hard ${p<0?"left":"right"}: only in your ${p<0?"left":"right"} ear.`:`${Math.round(Math.abs(p)*100)}% ${p<0?"left":"right"}: in both ears, leaning ${p<0?"left":"right"}.`,
     play:t=>stereoPhrase(t,p)}))},
  dynamics:{ab:true,about:"A compressor turns the loud peaks down. Both clips are matched for average loudness, so you can't just pick the louder one: listen to the snap of the kick and snare and the space between the hits.",
-  lv:["Heavy 20:1 compression: the drums lose their snap and the loop sounds squashed and flat.","12:1: still obvious; the snare's crack is softened.","5:1: listen to the very start of each hit.","3:1: the kind of compression used on a mix bus.","2:1: subtle glue. Focus on the transients only."],
+  lv:["Heavy 20:1 compression: the drums lose their snap and the loop sounds squashed and flat.","12:1: still obvious; the snare's crack is softened.","5:1: listen to the very start of each hit.","3:1: the hits keep more of their shape, but the low threshold still squeezes them. Compare the kick's click on A and B.","2:1: the gentlest setting here. Focus only on the attack of the kick and snare."],
   items:L=>[abDemo(`Dry, then ${RATIOS[L-1]}:1`,"Same loudness. The compressed play has softer attacks and a flatter, denser feel.",assets.groove,assets.comp[L],"Dry","Compressed")]},
  saturation:{ab:true,about:"Saturation rounds off the peaks and adds harmonics. Loudness-matched, it sounds thicker, warmer, a little closer and less clean.",
   lv:["Heavy drive (×10): obvious grit on the bass and crunch on the hats.","Strong drive (×6): fuzz on the bass, hats slightly crunchy.","×3: more warmth than distortion.","×2: tape-like thickening.","×1.4: barely there; listen to the bass harmonics."],
   items:L=>[abDemo(`Clean, then drive ×${DRIVES[L-1]}`,"Same loudness. The saturated play is thicker and fuzzier, with softer peaks.",assets.groove,assets.sat[L],"Clean","Saturated")]},
- tuning:{about:"Cents are hundredths of a semitone. Hold the first pitch in your head, then decide whether the second sits above or below it. Ignore loudness and tone.",
-  lv:["60 cents: more than half a semitone, clearly out.","35 cents: a sour note in a chord.","15 cents: a singer slightly off.","10 cents: what a tuner flags.","5 cents: near the limit of what most people hear."],
+ tuning:{about:"Cents are hundredths of a semitone. Hold the first pitch in your head, then decide whether the second sits above or below it. On a deck without keylock, 1% on the pitch fader moves the pitch about 17 cents.",
+  lv:["60 cents: more than half a semitone, clearly out.","35 cents: a sour note in a chord, about 2% on a pitch fader.","15 cents: a singer slightly off.","10 cents: close to the smallest step many listeners can hear. Use Slow and hum the first note.","5 cents: near the limit of trained ears. Expect some guesses and trust repeated listens."],
   items:L=>{ const c=CENTS[L-1], f=262; return [1,-1].map(dir=>({id:String(dir),label:dir>0?`Higher (+${c} cents)`:`Lower (−${c} cents)`,what:dir>0?"The second note is sharp: it sits above the first.":"The second note is flat: it sits below the first.",
     play:t=>{ note(f,t,1.1,0.3); note(f*Math.pow(2,dir*c/1200),t+1.3,1.2,0.3); return 2.6; }})); }},
  reverb:{about:"RT60 is how long a reverb tail takes to fade away (by 60 dB). Listen after the chord stab and the pluck: how long does the space keep ringing?",
-  lv:["Dry, a small room (0.6 s) or a long hall (2.5 s).","Dry, 0.5 s, 1.5 s or 3 s: count the tail in your head.","0.3 to 3 s with no dry option.","Five decays between 0.2 and 3.5 s.","Six close decays; compare each with the dry reference."],
+  lv:["Dry, a small room (0.6 s) or a big hall (2.5 s). Listen for how long the stab keeps ringing after it stops.","Dry, 0.5 s, 1.5 s or 3 s. Count beats while the tail rings: at 120 BPM one beat is half a second.","0.3 to 3 s with no dry option, so compare every play with Dry ref. The shortest tails sound like a little thickness around the stab more than an echo.","Five decays between 0.2 and 3.5 s. Decide short (under 1 s) or long first, then count.","Six close decays, each about 1.5 to 2 times the one before. Decide short or long first, then count against the beat and check with Dry ref."],
   items:L=>DECAYS[L-1].map(d=>({id:String(d),label:d===0?"Dry":d+" s",what:d===0?"No reverb: the stab and pluck stop dead.":`${d<0.7?"A small room":d<1.6?"A hall":"A big hall or cathedral"}: the tail rings for about ${d} s.`,
     play:t=>{ const s=ctx.createBufferSource(); s.buffer=d?assets.rev[d]:assets.hit; s.connect(bus); s.start(t); return Math.min(4.5,s.buffer.duration); }}))}
 };
@@ -970,7 +1139,7 @@ const levelsDoc=()=>({kind:"levels",levels:S.levels,seen:S.seen});
 try{ const f=localStorage.getItem("earlab.src"); if(f==="keys"||f==="groove") S.freqSrc=f; }catch(e){}
 function withTimeout(p,ms){ return Promise.race([p,new Promise(res=>setTimeout(()=>res(null),ms||10000))]); }
 async function initStore(){
-  loadLocal(); renderAll();
+  loadLocal(); if(firstVisit()) S.view="welcome"; renderAll();
   try{
     if(!(window.claude && typeof window.claude.use==="function")) return;
     const [db,user]=await Promise.all([withTimeout(window.claude.use("db")),withTimeout(window.claude.use("user"))]);
@@ -1049,8 +1218,128 @@ function endBlock(early){
 }
 
 /* ---------- render ---------- */
-function pips(L){ return `<span class="pips" aria-label="Level ${L} of 5">${[1,2,3,4,5].map(i=>`<i class="${i<=L?"on":""}"></i>`).join("")}</span>`; }
+/* VONI logo: a trademark, all rights reserved, not covered by the MIT license (reference files and terms in brand/) */
+const VONI_LOGO='<svg class="vlogo" viewBox="0 0 4284 1424" role="img" aria-label="VONI"><g transform="translate(0,1424) scale(.1,-.1)" fill="currentColor"><path d="M17455 13399 c-2833 -149 -5242 -2247 -5799 -5049 -33 -170 -39 -206 -71 -434 -59 -422 -59 -1170 0 -1592 32 -228 38 -264 71 -434 811 -4078 5298 -6258 9014 -4379 2127 1075 3435 3211 3435 5609 0 3638 -3000 6471 -6650 6279z m2275 -1249 c1084 -137 1963 -669 2545 -1540 866 -1296 801 -2974 -157 -4036 -146 -163 -3542 -3591 -3641 -3677 -980 -843 -2372 -1055 -3571 -542 -2263 967 -2819 3867 -1085 5659 316 326 3378 3347 3474 3426 656 545 1590 817 2435 710z"/><path d="M17768 9185 c-44 -24 -59 -59 -288 -679 -251 -681 -249 -676 -308 -734 -57 -58 -57 -58 -731 -307 -701 -259 -691 -254 -691 -345 0 -91 -10 -86 691 -345 674 -249 674 -249 731 -307 59 -58 57 -53 308 -734 258 -698 256 -694 345 -694 89 0 86 -5 345 695 238 645 262 699 325 751 56 46 50 43 714 289 701 259 691 254 691 345 0 91 10 86 -691 345 -664 246 -658 243 -714 289 -63 52 -87 106 -325 751 -122 330 -231 615 -242 633 -35 57 -103 77 -160 47z"/><path d="M39720 13202 c-21 -10 -42 -32 -53 -54 -17 -35 -17 -219 -2 -4825 8 -2633 15 -5291 15 -5905 0 -1179 -1 -1155 47 -1177 33 -15 2207 -16 2250 -1 17 6 35 22 42 36 21 48 15 11830 -7 11874 -37 75 41 70 -1172 70 -1013 0 -1087 -1 -1120 -18z"/><path d="M24431 13142 c-19 -9 -44 -30 -55 -45 l-21 -28 -2 -2472 c-5 -4871 9 -9154 30 -9174 22 -22 2246 -24 2299 -2 49 20 47 -190 58 5704 10 5732 10 5700 47 5693 28 -5 29 -7 2648 -5718 1407 -3066 2568 -5595 2580 -5620 47 -93 -79 -84 1148 -80 3267 9 3825 14 3844 32 26 27 21 11603 -5 11658 -36 74 42 70 -1172 58 -1192 -11 -1128 -7 -1174 -71 -25 -34 -23 409 -34 -6724 -7 -4726 -7 -4672 -43 -4658 -28 11 -95 155 -2653 5730 -2639 5751 -2614 5697 -2672 5721 -57 24 -4776 21 -4823 -4z"/><path d="M875 13118 c-52 -30 -74 49 326 -1177 198 -608 500 -1533 671 -2056 308 -944 645 -1978 1237 -3792 170 -522 479 -1468 686 -2103 918 -2815 895 -2744 921 -2770 l24 -25 2220 -3 c2449 -2 2275 -7 2305 60 8 18 559 1948 1224 4288 665 2340 1417 4985 1671 5878 290 1018 460 1634 458 1654 -6 61 67 58 -1376 58 -1469 0 -1376 4 -1404 -66 -15 -37 -255 -960 -2099 -8079 -888 -3425 -823 -3179 -843 -3210 -28 -43 -51 -19 -85 93 -16 53 -168 597 -336 1207 -169 611 -446 1614 -616 2230 -171 616 -353 1275 -405 1465 -52 190 -117 424 -144 520 -27 96 -144 519 -260 940 -116 421 -258 934 -315 1140 -57 206 -309 1115 -559 2020 -498 1802 -465 1687 -496 1715 -27 24 -2763 37 -2805 13z"/></g></svg>';
+const leds=(L,label)=>`<span class="leds" role="img" aria-label="${label||`Level ${L} of 5`}">${[1,2,3,4,5].map(i=>`<i class="${i<=L?"on":""}"></i>`).join("")}</span>`;
+const pips=L=>leds(L);
+const PLAY_LG='<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1l9 5-9 5z"/></svg>';
+const NUMW=["No","One","Two","Three","Four","Five","Six","Seven"];
 function streak(){ let n=0; const d=new Date(NOW); if(!S.days[keyOf(d)]) d.setDate(d.getDate()-1); while(S.days[keyOf(d)]){ n++; d.setDate(d.getDate()-1); } return n; }
+
+/* theme: always opens dark; the sun button switches to the cream light theme, remembered per device */
+const SUN='<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="4"/><path d="M10 1.5v2.5M10 16v2.5M1.5 10H4M16 10h2.5M4 4l1.7 1.7M14.3 14.3 16 16M4 16l1.7-1.7M14.3 5.7 16 4"/></svg>';
+const MOON='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16.5 12.5A7 7 0 0 1 7.5 3.5a7 7 0 1 0 9 9z"/></svg>';
+let THEME="dark"; try{ if(localStorage.getItem("earlab.theme")==="light") THEME="light"; }catch(e){}
+function applyTheme(){ document.documentElement.setAttribute("data-theme",THEME); const b=$("#themeBtn");
+  b.innerHTML=THEME==="dark"?SUN:MOON; b.setAttribute("aria-label",THEME==="dark"?"Switch to light theme":"Switch to dark theme"); }
+applyTheme();
+$("#themeBtn").onclick=()=>{ THEME=THEME==="dark"?"light":"dark"; try{ localStorage.setItem("earlab.theme",THEME); }catch(e){} applyTheme(); };
+
+/* first visit on this device: no saved days and the welcome never dismissed */
+function firstVisit(){ let w=null; try{ w=localStorage.getItem("earlab.welcomed"); }catch(e){} return !w && !Object.keys(S.days).length; }
+function markWelcomed(){ try{ localStorage.setItem("earlab.welcomed","1"); }catch(e){} }
+$("#aboutBtn").onclick=()=>{ stopAll(); S.view="welcome"; renderAll(); window.scrollTo(0,0); };
+
+/* Camelot wheel drawn as a jog wheel. Clock layout: 12 at the top, 1 at one o'clock. */
+const CW_POL=(r,deg)=>{ const a=(deg-90)*Math.PI/180; return [r*Math.cos(a),r*Math.sin(a)]; };
+function cwSector(r0,r1,a0,a1){ const [x0,y0]=CW_POL(r1,a0),[x1,y1]=CW_POL(r1,a1),[x2,y2]=CW_POL(r0,a1),[x3,y3]=CW_POL(r0,a0), f=v=>v.toFixed(2);
+  return `M${f(x0)} ${f(y0)}A${r1} ${r1} 0 0 1 ${f(x1)} ${f(y1)}L${f(x2)} ${f(y2)}A${r0} ${r0} 0 0 0 ${f(x3)} ${f(y3)}Z`; }
+function wheelSVG(o){
+  o=o||{}; let s="";
+  if(o.strobe){ s+=`<g class="cw-strobe">`; for(let i=0;i<72;i++){ const [x,y]=CW_POL(162,i*5); s+=`<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="${i%6===0?2.2:1.3}"/>`; }
+    s+=`<rect class="mk" x="-2" y="-169" width="4" height="13" rx="2"/></g>`; }
+  for(let i=1;i<=12;i++){ const c=i*30;
+    for(const [ring,r0,r1] of [["B",108,150],["A",62,106]]){
+      const id=i+ring, st=id===o.to?" to":id===o.from?" from":"", [x,y]=CW_POL((r0+r1)/2,c);
+      s+=`<path class="cw-seg ${ring}${st}" d="${cwSector(r0,r1,c-15,c+15)}"/>`;
+      s+=`<text class="cw-code ${ring}${id===o.to?" to":""}" x="${x.toFixed(1)}" y="${(y-6).toFixed(1)}">${id}</text>`;
+      s+=`<text class="cw-key${id===o.to?" to":""}" x="${x.toFixed(1)}" y="${(y+10).toFixed(1)}">${ring==="A"?CAM_A[i-1]+"m":CAM_B[i-1]}</text>`; } }
+  if(o.arc&&o.from&&o.to){ const a0=parseInt(o.from)*30, a1=parseInt(o.to)*30, [x0,y0]=CW_POL(56,a0), [x1,y1]=CW_POL(56,a1);
+    s+=`<path class="cw-arc" d="M${x0.toFixed(1)} ${y0.toFixed(1)}A56 56 0 0 ${a1>a0?1:0} ${x1.toFixed(1)} ${y1.toFixed(1)}"/>`; }
+  s+=`<circle class="cw-plat" r="${o.from?52:58}"/>`;
+  return `<svg viewBox="-170 -170 340 340" aria-hidden="true" focusable="false">${s}</svg>`;
+}
+
+/* ---------- welcome ---------- */
+const WELCOME_BLOCKS={degrees:"A note's job in the key, after a I–IV–V–I cadence",intervals:"The distance between two notes, up to compound",
+  chords:"Major and minor up to 13ths, in voicings and timbres",freq:"Find the boosted or cut octave on an EQ graph",
+  camelot:"Camelot moves: blends, energy boosts and clashes"};
+let dockIO=null;
+function firstOpenBlock(){ const plan=todaysPlan(), day=S.days[DATE]||{blocks:{}}; return plan.findIndex(b=>!(day.blocks[b.id]&&day.blocks[b.id].done)); }
+function welcomeStart(){ markWelcomed(); const i=firstOpenBlock(); S.view="plan"; renderAll(); window.scrollTo(0,0); if(i>=0) startBlock(i); }
+function welcomeDemo(){
+  const t=start(), j=$("#jog");
+  chord([57,60,64],t,1.7,0,"pad"); note(m2f(45),t,1.7,0.16,null,"pad");
+  chord([52,55,59,64],t+1.8,1.9,0,"pad"); note(m2f(40),t+1.8,1.9,0.16,null,"pad");
+  if(j){ j.classList.add("spin"); statusTimers.push(setTimeout(()=>j.classList.remove("spin"),3800)); }
+}
+function renderWelcome(){
+  const plan=todaysPlan(), studio=M[plan[plan.length-1].id], returning=!firstVisit();
+  const strips=plan.map((b,i)=>{ const m=M[b.id], studioRow=!!m.studio;
+    return `<li class="strip"><span class="chn"><span class="no">CH ${String(i+1).padStart(2,"0")}</span><span class="led" aria-hidden="true"></span></span>
+      <span><span class="nm">${studioRow?"Studio drill":esc(m.name)}</span>${studioRow?`<span class="studiotag">studio</span>`:""}
+        <span class="ds">${studioRow?`Rotates daily: level, stereo, compression, saturation, tuning, reverb. Today: ${esc(studio.name)}`:esc(WELCOME_BLOCKS[b.id]||m.desc)}</span></span>
+      <span class="fader"><span class="rd">${b.min}<small>min</small></span><span class="track" aria-hidden="true"><i style="--v:${(b.min/6*100).toFixed(1)}%"></i></span></span></li>`; }).join("");
+  const total=plan.reduce((a,b)=>a+b.min,0);
+  const startBtn=`<button class="btn primary xl" data-wstart>${PLAY_LG}Start today's session</button>`;
+  const store=S.storeMode==="db"?`<li><b>Progress syncs</b> to your account</li>`:`<li><b>No sign-up</b>, progress stays on this device</li>`;
+  $("#welcome").innerHTML=`
+  <section class="hero" aria-labelledby="wH1">
+    <div>
+      <div class="eyebrow">Daily ear training · DJs and producers</div>
+      <h1 id="wH1">Ear training for the booth <em>and the studio.</em></h1>
+      <p class="lede">Twenty-five minutes a day. Hear whether two tracks will clash before you blend them, name the band that was boosted, and tell a minor 7th from a dominant 7th by ear.</p>
+      <p class="lede">New questions every morning. Five levels per skill that follow your accuracy, with a short lesson before each new level.</p>
+      <div class="cta" id="heroCta">${startBtn}
+        <span class="meta">${total} min · ${NUMW[plan.length].toLowerCase()} blocks · headphones recommended</span>
+        <button class="linkbtn" style="padding-left:0" data-wplan>${returning?"Back to today's plan":"See today's plan first"}</button></div>
+    </div>
+    <figure class="deck" aria-labelledby="deckcap">
+      <div class="deckhead"><span class="eyebrow">Harmonic mixing</span><span class="eyebrow">Camelot wheel</span></div>
+      <div class="jog" id="jog">${wheelSVG({from:"8A",to:"9A",strobe:true,arc:true})}
+        <div class="hub"><button class="hubbtn" id="wDemo" aria-describedby="deckcap">${PLAY_LG}<b>8A → 9A</b><small>hear it</small></button></div></div>
+      <figcaption class="deckcap" id="deckcap"><b>A minor into E minor, one step around the wheel.</b> The two keys share six of their seven notes, so the blend sits. Block 05 trains these moves every day.</figcaption>
+    </figure>
+  </section>
+  <section class="wsect wmix" aria-labelledby="wH2">
+    <div class="eyebrow">How a session works</div>
+    <h2 id="wH2">${NUMW[plan.length]} blocks, one pass, ${total} minutes.</h2>
+    <p class="sub">Each block is a channel on today's mixer. Run them in order or jump to any one.</p>
+    <ol class="mixer">${strips}<li class="mixsum" aria-hidden="true"><span>Master</span><b class="num">${total}:00</b></li></ol>
+  </section>
+  <section class="wsect" aria-labelledby="wH3">
+    <div class="eyebrow">Inside every block</div>
+    <h2 id="wH3">Listen, answer, level up.</h2>
+    <ol class="steps">
+      <li><h3>A lesson before each new level</h3><p>What changed at this level, how to listen for it, and every answer as a sound you can play.</p></li>
+      <li><h3>Feedback that explains</h3><p>A wrong answer shows both options side by side, what differs between them, and buttons to hear each one.</p></li>
+      <li><h3>Levels that follow you</h3><p>Hit the mark (75% on levels 1 and 2, then 80–85%) and the skill moves up. Miss it and the block ends with a review of your mix-ups.</p></li>
+    </ol>
+    <ul class="facts"><li><b>New set</b> every morning</li><li><b>All sound</b> made in the browser</li>${store}${window.claude?"":`<li><b>Works offline</b> once installed</li>`}</ul>
+  </section>
+  <section class="endcta" id="endCta" aria-labelledby="wH4">
+    <h2 id="wH4">Put your headphones on.</h2>
+    <p class="note">New levels open with a short lesson. Nothing to set up.</p>
+    ${startBtn}
+  </section>
+  <footer class="sig">
+    <div class="by">${VONI_LOGO}<span>Made by VONI, DJ and producer.</span></div>
+    <p class="lic">Ear Lab is open source under the MIT license. The VONI name and logo are not covered by it.</p>
+  </footer>
+  <div class="dock" id="dock" aria-hidden="true"><button class="btn primary xl" data-wstart tabindex="-1">${PLAY_LG}Start today's session</button></div>`;
+  document.querySelectorAll("[data-wstart]").forEach(b=>b.onclick=welcomeStart);
+  document.querySelectorAll("[data-wplan]").forEach(b=>b.onclick=()=>{ markWelcomed(); S.view="plan"; renderAll(); window.scrollTo(0,0); });
+  $("#wDemo").onclick=welcomeDemo;
+  /* sticky start bar on phones once both start buttons are off screen */
+  if(dockIO) dockIO.disconnect();
+  const dock=$("#dock"), dockBtn=dock.querySelector("button");
+  if("IntersectionObserver" in window){ const vis=new Map();
+    dockIO=new IntersectionObserver(es=>{ es.forEach(e=>vis.set(e.target,e.isIntersecting)); const on=vis.size===2&&![...vis.values()].some(Boolean);
+      dock.classList.toggle("show",on); dock.setAttribute("aria-hidden",String(!on)); dockBtn.tabIndex=on?0:-1; });
+    [$("#heroCta"),$("#endCta")].forEach(el=>dockIO.observe(el)); }
+}
+
+/* ---------- header, plan ---------- */
 function renderHeader(){
   $("#dateline").textContent=`${WEEKDAY[NOW.getDay()]} · ${DATE}`;
   $("#hdrStreak").textContent=streak();
@@ -1060,34 +1349,36 @@ function renderPlan(){
   const plan=todaysPlan(), day=S.days[DATE]||{blocks:{},ms:0}, total=plan.reduce((a,b)=>a+b.min,0);
   const studio=M[plan[plan.length-1].id];
   const firstOpen=plan.findIndex(b=>!(day.blocks[b.id]&&day.blocks[b.id].done));
-  const allDone=firstOpen===-1;
-  const rows=plan.map((b,i)=>{ const d=day.blocks[b.id], m=M[b.id];
-    const st=d&&d.n?`${d.c}/${d.n}`:"Start";
-    return `<button class="blk ${d&&d.done?"done":""} ${m.studio?"studio":""}" data-blk="${i}">
-      <span class="no">${String(i+1).padStart(2,"0")}</span>
-      <span><span class="nm">${esc(m.name)}</span><br><span class="ds">${esc(m.desc)}</span></span>
-      <span class="meta">${b.min} min · ${b.n} q · ${b.id==="mixed"?"mixed":pips(lvl(b.id))}</span>
-      <span class="st">${st}</span></button>`; }).join("");
-  const pct=Math.min(100,((day.ms||0)/(total*60000))*100);
+  const allDone=firstOpen===-1, nDone=plan.filter(b=>day.blocks[b.id]&&day.blocks[b.id].done).length;
+  const title=allDone?"Session complete":nDone===0?`${NUMW[plan.length]} blocks, one pass`:`${NUMW[nDone]} block${nDone>1?"s":""} down, ${NUMW[plan.length-nDone].toLowerCase()} to go`;
+  const rows=plan.map((b,i)=>{ const d=day.blocks[b.id], m=M[b.id], done=d&&d.done, next=i===firstOpen;
+    const st=d&&d.n?`${d.c}/${d.n}`:next?"Next":"Start", lv=b.id==="mixed"?`<span class="chip">mixed</span>`:leds(lvl(b.id));
+    const state=done?`done, ${d.c} of ${d.n}`:d&&d.n?`${d.c} of ${d.n} so far`:next?"next up":"not started";
+    return `<li class="cell"><button class="strip${done?" done":""}${next?" next":""}" data-blk="${i}" aria-label="Block ${i+1}: ${esc(m.name)}, ${b.id==="mixed"?"at your levels":"level "+lvl(b.id)+" of 5"}, ${b.min} minutes, ${state}">
+      <span class="chn"><span class="no">CH ${String(i+1).padStart(2,"0")}</span><span class="led" aria-hidden="true"></span></span>
+      <span><span class="nm">${esc(m.name)}</span>${m.studio?`<span class="studiotag">studio</span>`:""}<span class="ds">${esc(m.desc)}</span><span class="mt">${b.min} min · ${b.n} q</span></span>
+      <span class="ctl"><span class="score">${st}</span>${lv}</span></button></li>`; }).join("");
+  const mins=Math.min(total,Math.floor((day.ms||0)/60000));
   $("#stage").innerHTML=`
-    <div class="planhead"><div><div class="eyebrow">Today's session · ${total} min</div><h2>${allDone?"Session complete":(["One","Two","Three","Four","Five","Six","Seven"][plan.length-1]||plan.length)+" blocks, one pass"}</h2></div>
-      <div class="note">Studio drill for ${WEEKDAY[NOW.getDay()]}: <b>${esc(studio.name)}</b></div></div>
-    <div class="minbar" aria-hidden="true"><i style="width:${pct}%"></i></div>
-    <div class="blocks">${rows}</div>
+    <div class="planhead"><div class="eyebrow">Today's session · ${total} min · studio drill for ${WEEKDAY[NOW.getDay()]}: ${esc(studio.name)}</div><h2>${title}</h2></div>
+    <div class="sessbar" role="img" aria-label="${fmtT(day.ms||0)} of ${total} minutes practised today">${Array.from({length:total},(_,i)=>`<i class="${i<mins?"on":""}"></i>`).join("")}</div>
+    <ol class="mixer">${rows}</ol>
     <div class="opts">
-      <div class="row">${allDone?`<button class="btn primary" id="extra">Extra round</button><span class="note">Fresh questions, same plan.</span>`:`<button class="btn primary" id="go">${firstOpen===0&&!day.ms?"Start session":"Continue with "+esc(M[plan[firstOpen].id].name)}</button>`}</div>
+      <div class="row">${allDone?`<button class="btn primary xl" id="extra">Extra round</button><span class="note">Fresh questions, same plan.</span>`:`<button class="btn primary xl" id="go">${PLAY_LG}${firstOpen===0&&!day.ms?"Start session":"Continue with "+esc(M[plan[firstOpen].id].name)}</button>`}</div>
       <div class="row"><span class="note">EQ source</span><div class="seg" role="group" aria-label="Frequency source">
         ${[["auto","Auto"],["keys","Keys"],["groove","Groove"]].map(([k,l])=>`<button data-src="${k}" aria-pressed="${S.freqSrc===k}">${l}</button>`).join("")}</div></div>
     </div>
-    <p class="note" style="margin:16px 0 0">Questions are generated from today's date, so every day brings a new set. Click any block to jump to it.</p>`;
+    <p class="note" style="margin:16px 0 0">Questions are generated from today's date, so every day brings a new set. Pick any channel to jump to it.</p>`;
   document.querySelectorAll("[data-blk]").forEach(b=>b.onclick=()=>startBlock(+b.dataset.blk));
   const go=$("#go"); if(go) go.onclick=()=>startBlock(firstOpen);
   const ex=$("#extra"); if(ex) ex.onclick=()=>{ const d=dayRec(); d.rounds=(d.rounds||0)+1; Object.keys(d.blocks).forEach(k=>d.blocks[k].done=false); persist(DATE); renderAll(); };
   document.querySelectorAll("[data-src]").forEach(b=>b.onclick=()=>{ S.freqSrc=b.dataset.src; try{localStorage.setItem("earlab.src",S.freqSrc)}catch(e){} renderPlan(); });
 }
+
+/* ---------- drill ---------- */
 function choiceBtn(c,k,R){
-  let cls="ch"; if(R.answered){ if(c.id===R.q.answer) cls+=" right"; else if(c.id===R.picked) cls+=" wrong"; }
-  return `<button class="${cls}" data-ch="${esc(c.id)}" ${R.answered?"disabled":""}>${k?`<kbd>${k}</kbd>`:""}<b>${esc(c.label)}</b>${c.sub?`<small>${esc(c.sub)}</small>`:""}</button>`;
+  let cls="ch", sr=""; if(R.answered){ if(c.id===R.q.answer){ cls+=" right"; sr=" (correct answer)"; } else if(c.id===R.picked){ cls+=" wrong"; sr=" (your answer)"; } }
+  return `<button class="${cls}" data-ch="${esc(c.id)}" ${R.answered?"disabled":""}>${k?`<kbd>${k}</kbd>`:""}<b>${esc(c.label)}</b>${c.sub?`<small>${esc(c.sub)}</small>`:""}${sr?`<span class="sr">${sr}</span>`:""}</button>`;
 }
 /* EQ-graph answer picker: log frequency axis 20 Hz–20 kHz, ±15 dB. Each band is a column you click;
    when boosts and cuts are both in play, the top half of a column is its boost and the bottom half its cut. */
@@ -1100,7 +1391,7 @@ function eqGraph(q,R){
   // narrow screens get a narrower drawing so the graph keeps its height and its labels stay readable
   const sw=($("#stage")&&$("#stage").clientWidth)||900; EQW=Math.round(Math.min(1000,Math.max(470,sw*1.3))); EQX1=EQW-14;
   const g=q.gdb, pm=q.layout==="freqpm", y0=eqY(0), B=q.bands;
-  const fs=Math.min(24,Math.floor((eqX(1000)-eqX(500))*0.5)); // three mono digits fit inside one octave
+  const fs=Math.min(24,Math.floor((eqX(1000)-eqX(500))*0.5)); // three digits fit inside one octave
   const idOf=(f,s)=>pm?(s>0?"+":"-")+f:String(f);
   const hgrid=[12,6,0,-6,-12].map(db=>`<line class="eqgl${db===0?" z":""}" x1="${EQX0}" x2="${EQX1}" y1="${eqY(db)}" y2="${eqY(db)}"/><text class="eqdb" x="${EQX0-10}" y="${eqY(db)+5}" text-anchor="end">${db>0?"+":""}${db}</text>`).join("");
   const vgrid=[50,100,200,500,1000,2000,5000,10000].map(f=>`<line class="eqgl v" x1="${eqX(f)}" x2="${eqX(f)}" y1="${EQY0}" y2="${EQY1}"/>`).join("");
@@ -1121,29 +1412,44 @@ function eqGraph(q,R){
     ${cols}${res}</svg>
     <div class="eqinfo" id="eqinfo">${R.answered?(R.picked===q.answer?"Green: the EQ that was on.":"Green: the EQ that was on. Red dashed: your pick."):`Point at a band to see its curve, then click the one you hear${pm?": top half for a boost, bottom half for a cut":""}.`}</div></div>`;
 }
+/* wrong-answer feedback: these lines show first, the rest sit behind "More" */
+const FB_FIRST={chords:["Answer","You chose","The difference"]};
+function hpChecked(){ try{ return localStorage.getItem("earlab.hpcheck")==="1"; }catch(e){ return false; } }
 function renderDrill(){
-  const R=S.run, q=R.q, m=M[R.mod];
+  const R=S.run, q=R.q, m=M[R.mod], sub=q.sub||R.mod;
   let ch;
   if(q.layout==="freq"||q.layout==="freqpm"){
     ch=eqGraph(q,R);
   } else {
-    ch=`<div class="choices">${q.choices.map((c,i)=>choiceBtn(c,i<9?i+1:"",R)).join("")}</div>`;
+    const wide=q.choices.some(c=>String(c.label).length>6);
+    ch=`<div class="choices${wide?" wide":""}">${q.choices.map((c,i)=>choiceBtn(c,i<9?i+1:"",R)).join("")}</div>`;
   }
   const ok=R.answered&&R.picked===q.answer;
   let fb=`<div class="fb" aria-hidden="true"></div>`; R.rv=null;
   if(R.answered){
     const rv=q.review?q.review(R.picked):null; R.rv=rv;
-    fb=`<div class="fb ${ok?"ok":"no"}"><b>${ok?"Correct.":"Not quite."}</b> ${rv?"":esc(q.explain)}${rv?`
-      <dl class="rv">${rv.lines.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>
-      <div class="sounds rvs">${rv.sounds.map((s,i)=>`<button class="snd sm" data-rv="${i}">${PLAY}${esc(s.label)}</button>`).join("")}</div>`:""}</div>`;
+    let body="";
+    if(rv){ const first=!ok&&FB_FIRST[sub], dl=ls=>`<dl class="rv">${ls.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>`;
+      const main=first?rv.lines.filter(l=>first.includes(l[0])):rv.lines, rest=first?rv.lines.filter(l=>!first.includes(l[0])):[];
+      body=dl(main)+(rest.length?`<details class="more"><summary class="tgl">More</summary>${dl(rest)}</details>`:"")
+        +`<div class="sounds rvs">${rv.sounds.map((s,i)=>`<button class="snd sm" data-rv="${i}">${PLAY}${esc(s.label)}</button>`).join("")}</div>`; }
+    const wh=q.wheel?`<div class="minwheel cwheel" role="img" aria-label="Camelot wheel: Loop A ${q.wheel.from}, Loop B ${q.wheel.to}">${wheelSVG({from:q.wheel.from===q.wheel.to?null:q.wheel.from,to:q.wheel.to})}</div>`:"";
+    fb=`<div class="fb ${ok?"ok":"no"}"><div class="fbgrid${wh?" has-wheel":""}"><div><span class="verdict">${ok?"✓ Correct.":"✗ Not quite."}</span> ${rv?"":esc(q.explain)}${body}</div>${wh}</div></div>`;
   }
   const qn=Math.min(R.i+(R.answered?0:1),R.b.n);
+  const tipOpen=R.tipOpen!==undefined?R.tipOpen:(R.i===0&&!R.answered);
+  const setup=sub==="stereo"&&!hpChecked()?`<div class="setup" id="hpCard"><div class="eyebrow">One-time setup · headphone check</div>
+      <p>Play both references. Left should sound only in your left ear, right only in your right.</p>
+      <div class="sounds" style="margin:0"><button class="snd sm" data-hp="-1">${PLAY}Left</button><button class="snd sm" data-hp="1">${PLAY}Right</button></div>
+      <p class="note">Same in both ears? Your output is mono: a phone speaker, one earbud, Bluetooth hands-free or a mono-audio setting. Fix that first; this drill needs stereo.</p>
+      <div><button class="btn" id="hpOk">Both ears work</button></div></div>`:"";
   $("#stage").innerHTML=`
-    <div class="dtop"><div class="row"><h2>${esc(m.name)}</h2>${R.mod==="mixed"?`<span class="chip m">review</span>`:`<span class="chip">Level ${R.L}</span>`}</div>
+    <div class="dtop"><div class="row"><h2>${esc(m.name)}</h2>${R.mod==="mixed"?`<span class="chip">review</span>`:`<span class="chip">${leds(R.L)} Level ${R.L}</span>`}</div>
       <div class="dstats"><span>Q <b>${qn}</b>/${R.b.n}</span><span>Score <b>${R.c}</b></span><span><b id="btimer">0:00</b> / ${R.b.min}:00</span></div></div>
-    ${R.i===0&&!R.answered?`<div class="tip">${esc(m.tip)}</div>`:""}
+    ${setup}
+    <details class="tipd" id="tipd"${tipOpen?" open":""}><summary class="tgl">How to listen</summary><p class="tip">${esc(m.tip)}</p></details>
     <p class="prompt">${esc(q.prompt)}</p>
-    <div class="sounds">${q.sounds.map((s,i)=>`<button class="snd" data-snd="${i}" data-id="${s.id||""}">${s.id==="stop"?"":PLAY}${esc(s.label)}</button>`).join("")}</div>
+    <div class="sounds main">${q.sounds.map((s,i)=>`<button class="snd" data-snd="${i}" data-id="${s.id||""}">${s.id==="stop"?"":PLAY}${esc(s.label)}</button>`).join("")}</div>
     <div class="status" id="status"></div>
     ${ch}
     ${fb}
@@ -1154,6 +1460,9 @@ function renderDrill(){
   document.querySelectorAll("[data-snd]").forEach(b=>b.onclick=()=>{ q.sounds[+b.dataset.snd].fn(); });
   document.querySelectorAll("[data-ch]").forEach(b=>b.onclick=()=>answer(b.dataset.ch));
   document.querySelectorAll("[data-rv]").forEach(b=>b.onclick=()=>{ R.rv.sounds[+b.dataset.rv].fn(); });
+  document.querySelectorAll("[data-hp]").forEach(b=>b.onclick=()=>stereoPhrase(start(),+b.dataset.hp));
+  const hk=$("#hpOk"); if(hk) hk.onclick=()=>{ try{ localStorage.setItem("earlab.hpcheck","1"); }catch(e){} stopAll(); const c=$("#hpCard"); if(c) c.remove(); };
+  const td=$("#tipd"); td.querySelector("summary").addEventListener("click",()=>{ R.tipOpen=!td.open; });
   document.querySelectorAll(".eqb").forEach(g=>{ const show=()=>{ const f=+g.dataset.f, info=$("#eqinfo"); if(info&&!R.answered) info.textContent=`${fmtF(f)} Hz${q.layout==="freqpm"?(g.dataset.ch[0]==="-"?" cut":" boost"):""} · ${BAND_DESC[f]}. ${BAND_TIP[f]}`; };
     g.addEventListener("mouseenter",show); g.addEventListener("focus",show);
     g.addEventListener("keydown",e=>{ if(e.key==="Enter"&&!R.answered){ e.preventDefault(); e.stopPropagation(); answer(g.dataset.ch); } }); });
@@ -1162,14 +1471,15 @@ function renderDrill(){
   const lo=$("#lsOpen"); if(lo) lo.onclick=()=>{ stopAll(); S.lesson={mod:R.mod,L:R.L,from:"drill"}; S.view="lesson"; renderAll(); };
   tick();
 }
+
+/* ---------- result ---------- */
 function renderResult(){
   const {R,n,acc,change,ms}=S.result, m=M[R.mod], plan=todaysPlan(), nxt=R.idx+1<plan.length?R.idx+1:-1;
   const msg=R.mod==="mixed"?`Review block: levels unchanged.`:change>0?`Level ${R.L} → ${R.L+1}. Tomorrow gets harder.`:change<0?`Level ${R.L} → ${R.L-1}. Consolidate, then climb back.`:n<Math.min(8,R.b.n)?`Too few answers to move the level.`:`Holding at level ${R.L}. ${Math.round(upAt(R.mod,R.L)*100)}% moves you up.`;
   $("#stage").innerHTML=`<div class="result">
     <div class="eyebrow">${esc(m.name)} · ${fmtT(ms)}</div>
-    <div class="big mono">${R.c}/${n}</div>
-    <div class="note">${n?Math.round(acc*100):0}% correct</div>
-    <div class="lvmsg ${change>0?"up":change<0?"down":""}">${esc(msg)}</div>
+    <div class="lcd lcdbig"><b class="big">${R.c}/${n}</b><small>${n?Math.round(acc*100):0}% correct</small></div>
+    <div class="lvmsg ${change>0?"up":change<0?"down":""}">${R.mod==="mixed"?"":leds(R.L+change)}<span>${esc(msg)}</span></div>
     ${breakdown(R)}
     ${reviewHTML(R,n,acc)}
     <div class="row">${nxt>=0?`<button class="btn primary" id="nb">Next: ${esc(M[plan[nxt].id].name)}</button>`:""}<button class="btn ${nxt>=0?"":"primary"}" id="pl">Back to today's plan</button></div></div>`;
@@ -1190,6 +1500,8 @@ function breakdown(R){
     ${miss.length?`<div><div class="eyebrow">Mix-ups</div><ul class="mix">${miss.map(([k,n])=>{ const [a,p]=k.split("|"); return `<li>Was <b>${esc(a)}</b>, you heard <b>${esc(p)}</b>${n>1?` <span class="mono">×${n}</span>`:""}</li>`; }).join("")}</ul></div>`:`<div><div class="eyebrow">Mix-ups</div><p class="note" style="margin:4px 0 0">None this block.</p></div>`}
   </div>`;
 }
+
+/* ---------- side rack ---------- */
 function renderProgress(){
   const s=streak(); let wk=0; const d=new Date(NOW);
   for(let i=0;i<7;i++){ const r=S.days[keyOf(d)]; if(r) wk+=r.ms||0; d.setDate(d.getDate()-1); }
@@ -1205,20 +1517,23 @@ function renderProgress(){
   for(let i=0;i<14;i++){ const r=S.days[keyOf(d2)]; if(r) Object.entries(r.blocks||{}).forEach(([k,v])=>{ acc[k]=acc[k]||{c:0,n:0}; acc[k].c+=v.c; acc[k].n+=v.n; }); d2.setDate(d2.getDate()-1); }
   const any=Object.keys(S.days).length>0;
   $("#progress").innerHTML=`<h3>Progress</h3>
-    <div class="streak"><div><b class="mono">${s}</b><small>day streak</small></div><div><b class="mono">${Math.round(wk/60000)}</b><small>minutes, last 7 days</small></div></div>
-    <div class="heat" aria-label="Practice over the last 8 weeks">${cells}</div>
+    <div class="streak"><div class="lcd"><b>${s}</b><small>day streak</small></div><div class="lcd"><b>${Math.round(wk/60000)}</b><small>min, 7 days</small></div></div>
+    <div class="heat" role="img" aria-label="Practice over the last 8 weeks">${cells}</div>
     ${any?"":`<p class="note" style="margin:10px 0 0">Your first block fills today's square. Twenty minutes or more makes it solid.</p>`}
     <div class="sep"></div>
-    <div class="eyebrow" style="margin-bottom:4px">Levels · 14-day accuracy</div>
-    <div class="lv">${ALL_MODS.map(k=>`<span>${esc(M[k].name)}</span>${pips(lvl(k))}<span class="acc">${acc[k]&&acc[k].n?Math.round(acc[k].c/acc[k].n*100)+"%":"–"}</span>`).join("")}</div>
+    <div class="eyebrow">Levels · 14-day accuracy</div>
+    <div class="lv">${ALL_MODS.map(k=>`<span>${esc(M[k].name)}</span>${leds(lvl(k))}<span class="acc">${acc[k]&&acc[k].n?Math.round(acc[k].c/acc[k].n*100)+"%":"–"}</span>`).join("")}</div>
     <p class="store">${S.storeMode==="db"?"Saved to your account, synced across devices.":"Saved on this device."}</p>`;
 }
 function renderFmap(){
   $("#fmap").innerHTML=[31,63,125,250,500,1000,2000,4000,8000,16000].map(f=>`<tr><td>${fmtF(f)} Hz</td><td><b>${esc(BAND_DESC[f])}</b><br>${esc(BAND_TIP[f])}</td></tr>`).join("");
 }
 function renderCwheel(){
-  $("#cwheel").innerHTML=CAM_A.map((_,i)=>`<tr><td>${i+1}</td><td><b>${i+1}A</b>${esc(CAM_A[i])} minor</td><td><b>${i+1}B</b>${esc(CAM_B[i])} major</td></tr>`).join("");
+  $("#cwheelSvg").innerHTML=wheelSVG({});
+  $("#cwheel").innerHTML=`<caption>Camelot wheel</caption>`+CAM_A.map((_,i)=>`<tr><td>${i+1}A ${esc(CAM_A[i])} minor</td><td>${i+1}B ${esc(CAM_B[i])} major</td></tr>`).join("");
 }
+
+/* ---------- lessons ---------- */
 function renderLesson(){
   const {mod,L,from}=S.lesson, ls=LES[mod], m=M[mod];
   // "new" compares option keys, so a level-4 boost at a band you already knew isn't flagged as new
@@ -1226,15 +1541,20 @@ function renderLesson(){
   const isNew=it=>!!prevSet&&!prevSet.has(kk(it));
   S.lesson.items=items;
   const go=from==="start"?"Start the drill":from==="result"?"Back to the results":"Back to the question";
+  const card=i=>{ const it=items[i]; return `<button class="ex" data-ex="${i}">${PLAY}<span><b>${esc(it.label)}</b>${isNew(it)?"<em>New</em>":""}<small>${esc(it.what)}</small></span></button>`; };
+  const idx=items.map((_,i)=>i), fresh=idx.filter(i=>isNew(items[i])), known=idx.filter(i=>!isNew(items[i]));
+  const split=fresh.length>0&&known.length>0;
+  const grids=split?`<div class="eyebrow">New at this level · listen to each</div><div class="exgrid">${fresh.map(card).join("")}</div>
+      <details class="known"><summary class="tgl">The ${known.length} you already know</summary><div class="exgrid">${known.map(card).join("")}</div></details>`
+    :`<div class="eyebrow">${ls.ab?"Hear the difference":"Listen to every answer"}</div><div class="exgrid">${idx.map(card).join("")}</div>`;
   $("#stage").innerHTML=`<div class="lesson">
     <div class="eyebrow">Lesson · ${esc(m.name)} · level ${L} of 5</div>
     <h2>${from==="start"&&L>1?"New level: ":""}${esc(m.name)}, level ${L}</h2>
     <p class="lsabout">${esc(ls.about)}</p>
     <div class="lsfocus"><div class="eyebrow">This level</div><p>${esc(ls.lv[L-1])}</p></div>
-    <div class="eyebrow">${ls.ab?"Hear the difference":"Listen to every answer"}${items.some(isNew)?" · new ones are marked":""}</div>
-    <div class="exgrid">${items.map((it,i)=>`<button class="ex" data-ex="${i}">${PLAY}<span><b>${esc(it.label)}</b>${isNew(it)?"<em>New</em>":""}<small>${esc(it.what)}</small></span></button>`).join("")}</div>
+    ${grids}
     <div class="status" id="status"></div>
-    <div class="row"><button class="btn primary" id="lsGo">${go}</button></div></div>`;
+    <div class="row"><button class="btn primary xl" id="lsGo">${go}</button></div></div>`;
   document.querySelectorAll("[data-ex]").forEach(b=>b.onclick=()=>{ items[+b.dataset.ex].play(start()); });
   $("#lsGo").onclick=lessonStart;
   if($("#stage").getBoundingClientRect().top<0) $("#stage").scrollIntoView({block:"start"});
@@ -1261,6 +1581,11 @@ function reviewHTML(R,n,acc){
     ${ls?`<div class="row"><button class="btn" id="rvLesson">Open the full level ${R.L} lesson</button></div>`:""}</section>`;
 }
 function renderAll(){
+  const w=S.view==="welcome";
+  $("#welcome").hidden=!w; $("#app").hidden=w;
+  $("#aboutBtn").hidden=!(S.view==="plan"||S.view==="result");
+  if(w){ renderWelcome(); return; }
+  if(dockIO){ dockIO.disconnect(); dockIO=null; } $("#welcome").innerHTML="";
   renderHeader(); renderProgress();
   if(S.view==="plan") renderPlan(); else if(S.view==="result") renderResult(); else if(S.view==="lesson"&&S.lesson) renderLesson(); else if(S.view==="drill"&&S.run) renderDrill();
 }
@@ -1268,7 +1593,7 @@ function tick(){ const el=$("#btimer"); if(el&&S.run){ el.textContent=fmtT(Date.
 setInterval(tick,1000);
 
 document.addEventListener("keydown",e=>{
-  if(S.view!=="drill"||!S.run||e.target.closest("input,textarea,select")) return;
+  if(S.view!=="drill"||!S.run||e.target.closest("input,textarea,select,summary")) return;
   const R=S.run;
   if(e.code==="Space"){ e.preventDefault(); R.q.sounds[0].fn(); }
   else if(e.key==="Enter"){ if(R.answered){ e.preventDefault(); nextQ(); } }
