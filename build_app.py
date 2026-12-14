@@ -96,10 +96,10 @@ function unlockAudio(){
 }
 ["pointerdown","touchend","keydown"].forEach(ev=>document.addEventListener(ev,unlockAudio,{capture:true,passive:true}));'''
 
-STORE_OLD = '"Saved in this browser."'
-STORE_NEW = '"Saved on this device."'
+STORE_OLD = 'L("Saved in this browser.","Salvo neste navegador.")'
+STORE_NEW = 'L("Saved on this device.","Salvo neste aparelho.")'
 
-SCROLL_OLD = "Rendering the groove, keys and processors for today.</p>`;\n"
+SCROLL_OLD = "Gerando o groove, o teclado e os processadores de hoje.</p>`);\n"
 SCROLL_NEW = SCROLL_OLD + '  if(stage.getBoundingClientRect().top<0) stage.scrollIntoView({block:"start"});\n'
 
 TAIL_OLD = "initStore();\n})();\n</script>"
@@ -119,6 +119,13 @@ document.addEventListener("visibilitychange",()=>{
 const bar=document.getElementById("appbar"), inst=document.getElementById("installBtn"),
       ios=document.getElementById("iosHint"), upd=document.getElementById("updateBtn"), off=document.getElementById("offlineTag");
 const show=(el,on)=>{ el.hidden=!on; bar.hidden=[inst,ios,upd,off].every(x=>x.hidden); };
+/* language: the page script has already set <html lang> from the saved choice or the browser language */
+if(/^pt/i.test(document.documentElement.lang||"")){
+  inst.textContent="Instalar o app";
+  ios.innerHTML="Para instalar: toque em Compartilhar e depois em <b>Adicionar à Tela de Início</b>.";
+  upd.textContent="Atualização pronta · recarregar";
+  off.textContent="Sem conexão";
+}
 const standalone=matchMedia("(display-mode: standalone)").matches || navigator.standalone===true;
 
 /* keep progress from being evicted under storage pressure */

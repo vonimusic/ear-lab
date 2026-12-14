@@ -74,6 +74,7 @@ header.top{display:flex;align-items:center;justify-content:space-between;gap:12p
 .iconbtn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
 .linkbtn{background:none;border:0;padding:0 8px;min-height:44px;color:var(--ink-2);text-decoration:underline;text-underline-offset:4px}
 .linkbtn:hover{color:var(--ink)}
+.langseg button{padding:0 10px;font-size:13px;font-weight:600;letter-spacing:.06em}
 .deckrow{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px;padding:4px 0 16px}
 .deckrow .eyebrow{margin-bottom:2px}
 .readouts{display:flex;gap:8px}
@@ -216,6 +217,8 @@ details[open]>.tgl::before{content:"−"}
 .rv{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;margin:10px 0 0;font-size:14.5px}
 .rv dt{font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-2);padding-top:3px}
 .rv dd{margin:0;min-width:0}
+/* review cards use answer labels as headings (m2/M2, 2m/2M, m(7M), 8k Hz): keep their case */
+.rvcard .rv dt{text-transform:none;letter-spacing:.02em;font-size:13px}
 @media (max-width:560px){.rv{grid-template-columns:minmax(0,1fr);gap:2px}.rv dd{margin-bottom:8px}}
 .more{margin-top:6px}
 .rvs{margin:12px 0 0}
@@ -402,6 +405,9 @@ table.fmap{width:100%;border-collapse:collapse;font-size:13.5px}
     <div class="mark"><span class="led" aria-hidden="true"></span><span>ear <b>lab</b></span></div>
     <div class="topr">
       <button class="linkbtn" id="aboutBtn" hidden>About</button>
+      <div class="seg langseg" id="langSeg" role="group" aria-label="Language">
+        <button data-lang="en" lang="en" title="English" aria-pressed="false">EN</button><button data-lang="pt" lang="pt-BR" title="Português (Brasil)" aria-pressed="false">PT</button>
+      </div>
       <button class="iconbtn" id="themeBtn" aria-label="Switch to light theme"></button>
     </div>
   </header>
@@ -419,8 +425,8 @@ table.fmap{width:100%;border-collapse:collapse;font-size:13.5px}
     <div class="deckrow">
       <div class="eyebrow" id="dateline">Daily session</div>
       <div class="readouts">
-        <div class="lcd"><b id="hdrStreak">0</b><small>day streak</small></div>
-        <div class="lcd"><b id="hdrMin">0:00</b><small>of 25:00 today</small></div>
+        <div class="lcd"><b id="hdrStreak">0</b><small id="tStreak">day streak</small></div>
+        <div class="lcd"><b id="hdrMin">0:00</b><small id="tToday">of 25:00 today</small></div>
       </div>
     </div>
 
@@ -429,18 +435,18 @@ table.fmap{width:100%;border-collapse:collapse;font-size:13.5px}
       <aside class="side">
         <section class="panel" id="progress"></section>
         <section class="panel">
-          <h3>Camelot wheel</h3>
+          <h3 id="tWheelH">Camelot wheel</h3>
           <div class="cwheel" id="cwheelSvg"></div>
           <table class="sr" id="cwheel"></table>
-          <p class="note" style="margin:12px 0 0">Blends: same code, ±1, A↔B, diagonal (+1 A→B, −1 B→A). Energy boosts: +2 (a tone up), +7 (a semitone up); cut rather than layer.</p>
+          <p class="note" style="margin:12px 0 0" id="tWheelNote">Blends: same code, ±1, A↔B, diagonal (+1 A→B, −1 B→A). Energy boosts: +2 (a tone up), +7 (a semitone up); cut rather than layer.</p>
         </section>
         <section class="panel">
-          <h3>Frequency map</h3>
+          <h3 id="tFmapH">Frequency map</h3>
           <table class="fmap" id="fmap"></table>
         </section>
         <section class="panel">
-          <h3>How it adapts</h3>
-          <p class="note">Score 75% on levels 1–2, then 80% (10 of 12, 8 of 10), and the skill moves up a level. Under 50% (40% on level 2) it steps back. Each new level opens with a lesson; a block that misses the mark ends with a review. Use headphones for stereo, reverb and the 31 Hz and 16 kHz bands.</p>
+          <h3 id="tAdaptH">How it adapts</h3>
+          <p class="note" id="tAdapt">Score 75% on levels 1–2, then 80% (10 of 12, 8 of 10), and the skill moves up a level. Under 50% (40% on level 2) it steps back. Each new level opens with a lesson; a block that misses the mark ends with a review. Use headphones for stereo, reverb and the 31 Hz and 16 kHz bands.</p>
         </section>
       </aside>
     </div>
@@ -450,6 +456,12 @@ table.fmap{width:100%;border-collapse:collapse;font-size:13.5px}
 <script>
 (function(){
 "use strict";
+/* ---------- language: fixed for the page load (saved choice, else the browser's language). Switching saves and reloads,
+   so data tables below can call L() at load time. Ids, data keys and answer ids never go through L(). ---------- */
+const LANG=(()=>{ try{ const v=localStorage.getItem("earlab.lang"); if(v==="en"||v==="pt") return v; }catch(e){}
+  return /^pt/i.test(navigator.language||"")?"pt":"en"; })();
+const L=(en,pt)=>LANG==="pt"?pt:en;
+document.documentElement.lang=LANG==="pt"?"pt-BR":"en";
 /* ---------- utilities ---------- */
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -462,15 +474,22 @@ const m2f = m => 440*Math.pow(2,(m-69)/12);
 const dbLin = d => Math.pow(10,d/20);
 const fmtT = ms => { const s=Math.max(0,Math.round(ms/1000)); return Math.floor(s/60)+":"+String(s%60).padStart(2,"0"); };
 const fmtF = f => f>=1000 ? (f/1000)+"k" : String(f);
+// a frequency with its unit for text: "125 Hz", "1 kHz" (graph tick labels keep the short fmtF form)
+function fmtHz(f){ return f>=1000 ? String(f/1000)+" kHz" : f+" Hz"; }
 const PLAY = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1l9 5-9 5z"/></svg>';
 const NOTE_NAMES=["C","C♯","D","E♭","E","F","F♯","G","A♭","A","B♭","B"];
 const ROOT_NAME=["C","D♭","D","E♭","E","F","F♯","G","A♭","A","B♭","B"];
 const LET="CDEFGAB", LPC=[0,2,4,5,7,9,11], ACC={"-2":"𝄫","-1":"♭","0":"","1":"♯","2":"𝄪"};
 /* spell the note `semis` above a named root, on the letter `steps` letters above it (so E major's 3rd is G♯, not A♭) */
-function spell(rootName,semis,steps){ const L=LET.indexOf(rootName[0]), acc=rootName.includes("♯")?1:rootName.includes("♭")?-1:0;
-  const pc=((LPC[L]+acc+semis)%12+12)%12, L2=(L+steps)%7; let a=((pc-LPC[L2])%12+12)%12; if(a>6)a-=12; return LET[L2]+(ACC[a]||""); }
-const ivLong=s=>s===0?"unison":IV[s]?IV[s][1]:s+" semitones";
-const WEEKDAY=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+function spell(rootName,semis,steps){ const li=LET.indexOf(rootName[0]), acc=rootName.includes("♯")?1:rootName.includes("♭")?-1:0;
+  const pc=((LPC[li]+acc+semis)%12+12)%12, L2=(li+steps)%7; let a=((pc-LPC[L2])%12+12)%12; if(a>6)a-=12; return LET[L2]+(ACC[a]||""); }
+const ivLong=s=>s===0?L("unison","uníssono"):IV[s]?IV[s][1]:s+L(" semitones"," semitons");
+const WEEKDAY=L(["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"],["Domingo","Segunda-feira","Terça-feira","Quarta-feira","Quinta-feira","Sexta-feira","Sábado"]);
+/* decimal comma in Portuguese text (0,5 dB, 1,5 s) */
+const cap1=s=>s?s[0].toUpperCase()+s.slice(1):s;
+const nf=x=>LANG==="pt"?String(x).replace(".",","):String(x);
+/* "semitone(s)" with the number in front */
+const nSemi=n=>n+(n===1?L(" semitone"," semitom"):L(" semitones"," semitons"));
 
 /* ---------- audio engine ---------- */
 let ctx=null, master=null, bus=null, eq=null, assets=null, assetsP=null, statusTimers=[];
@@ -509,7 +528,7 @@ const TIMBRE={
   pad:  {h:[1,.45,.28,.16,.1,.06],a:0.14, d:0.6, s:0.8, lp:5, g:0.85,det:6},
   pluck:{h:[1,.7,.42,.26,.15,.08],a:0.004,d:0.14,s:0.16,lp:12,g:1.1},
   organ:{h:[1,.5,0,.35,0,.18],    a:0.02, d:0.1, s:0.9, lp:8, g:0.7}};
-const TIM_NAME={keys:"keys",pad:"soft pad",pluck:"pluck",organ:"organ"};
+const TIM_NAME={keys:L("keys","teclado"),pad:L("soft pad","pad suave"),pluck:"pluck",organ:L("organ","órgão")};
 function note(freq, when, dur, vol, dest, tim){
   dest = dest||bus; const T=TIMBRE[tim]||TIMBRE.keys; vol*=T.g;
   const env=ctx.createGain(), lp=ctx.createBiquadFilter();
@@ -618,21 +637,21 @@ async function buildAssets(){
   assets={groove, keys, hit, comp:{}, sat:{}, ir:{}, rev:{}};
   return assets;
 }
-async function compBuf(L){
-  if(assets.comp[L]) return assets.comp[L];
+async function compBuf(lv){
+  if(assets.comp[lv]) return assets.comp[lv];
   const src=assets.groove, oc=new OfflineAudioContext(2,src.length,src.sampleRate);
   const s=oc.createBufferSource(); s.buffer=src; const c=oc.createDynamicsCompressor();
-  c.threshold.value=-30; c.knee.value=2; c.ratio.value=RATIOS[L-1]; c.attack.value=0.002; c.release.value=0.09;
+  c.threshold.value=-30; c.knee.value=2; c.ratio.value=RATIOS[lv-1]; c.attack.value=0.002; c.release.value=0.09;
   s.connect(c); c.connect(oc.destination); s.start();
   const out=await oc.startRendering(); scaleBuf(out, rms(src)/rms(out));
-  return assets.comp[L]=out;
+  return assets.comp[lv]=out;
 }
-function satBuf(L){
-  if(assets.sat[L]) return assets.sat[L];
-  const src=assets.groove, k=DRIVES[L-1], out=ctx.createBuffer(2,src.length,src.sampleRate), n=Math.tanh(k);
+function satBuf(lv){
+  if(assets.sat[lv]) return assets.sat[lv];
+  const src=assets.groove, k=DRIVES[lv-1], out=ctx.createBuffer(2,src.length,src.sampleRate), n=Math.tanh(k);
   for(let c=0;c<2;c++){ const a=src.getChannelData(c), b=out.getChannelData(c); for(let i=0;i<a.length;i++){ const x=a[i]+0.04*a[i]*a[i]; b[i]=Math.tanh(k*x)/n; } }
   scaleBuf(out, rms(src)/rms(out));
-  return assets.sat[L]=out;
+  return assets.sat[lv]=out;
 }
 function irBuf(dec){
   if(assets.ir[dec]) return assets.ir[dec];
@@ -662,49 +681,53 @@ async function revBuf(dec){
 
 /* ---------- curriculum ---------- */
 const DEG=[
-  {l:"1",n:"Do",fn:"Tonic",t:"Home. Fully at rest; everything else is heard against it.",res:0},
-  {l:"♭2",n:"Ra",fn:"Lowered supertonic",t:"Dark, Phrygian half step above home. Falls straight back to 1.",res:0},
-  {l:"2",n:"Re",fn:"Supertonic",t:"A passing tone. Steps down to 1 or up to 3.",res:0},
-  {l:"♭3",n:"Me",fn:"Borrowed minor 3rd",t:"The blue note in a major key. Melts down to 2.",res:2},
-  {l:"3",n:"Mi",fn:"Mediant",t:"Stable. The note that makes the key sound major.",res:0},
-  {l:"4",n:"Fa",fn:"Subdominant",t:"Leans down a half step onto 3.",res:4},
-  {l:"♯4",n:"Fi",fn:"Raised 4th (tritone)",t:"A tritone above home and the least stable note here. Pushes up a half step to 5.",res:7},
-  {l:"5",n:"Sol",fn:"Dominant",t:"Stable and strong, a second home. Happy to rise a 4th to 1.",res:12},
-  {l:"♭6",n:"Le",fn:"Borrowed minor 6th",t:"Sighing and dark. Falls a half step to 5.",res:7},
-  {l:"6",n:"La",fn:"Submediant",t:"Soft and open; the relative minor's root. Leans down to 5.",res:7},
-  {l:"♭7",n:"Te",fn:"Subtonic",t:"Mixolydian and blues colour. Drops to 6 or lifts a whole step to 1.",res:9},
-  {l:"7",n:"Ti",fn:"Leading tone",t:"The strongest pull in music: a half step up to 1.",res:12}];
+  {l:"1",n:L("Do","Tônica"),fn:L("Tonic","Tônica"),t:L("Home. Fully at rest; everything else is heard against it.","Casa. Totalmente em repouso; todo o resto é ouvido em relação a ela."),res:0},
+  {l:"♭2",n:L("Ra","2ª menor"),fn:L("Lowered supertonic","Supertônica abaixada"),t:L("Dark, Phrygian half step above home. Falls straight back to 1.","Escura: o semitom frígio acima da casa. Cai direto de volta para o 1."),res:0},
+  {l:"2",n:L("Re","Supertônica"),fn:L("Supertonic","Supertônica"),t:L("A passing tone. Steps down to 1 or up to 3.","Nota de passagem. Desce para o 1 ou sobe para o 3."),res:0},
+  {l:"♭3",n:L("Me","3ª menor"),fn:L("Borrowed minor 3rd","Terça menor emprestada"),t:L("The blue note in a major key. Melts down to 2.","A blue note do tom maior. Escorrega para o 2."),res:2},
+  {l:"3",n:L("Mi","Mediante"),fn:L("Mediant","Mediante"),t:L("Stable. The note that makes the key sound major.","Estável. A nota que faz o tom soar maior."),res:0},
+  {l:"4",n:L("Fa","Subdominante"),fn:L("Subdominant","Subdominante"),t:L("Leans down a half step onto 3.","Pende um semitom para baixo, até o 3."),res:4},
+  {l:"♯4",n:L("Fi","Trítono"),fn:L("Raised 4th (tritone)","Quarta aumentada (trítono)"),t:L("A tritone above home and the least stable note here. Pushes up a half step to 5.","Um trítono acima da casa e a nota menos estável do tom. Empurra um semitom para cima, até o 5."),res:7},
+  {l:"5",n:L("Sol","Dominante"),fn:L("Dominant","Dominante"),t:L("Stable and strong, a second home. Happy to rise a 4th to 1.","Estável e forte, uma segunda casa. Sobe uma quarta até o 1 sem esforço."),res:12},
+  {l:"♭6",n:L("Le","6ª menor"),fn:L("Borrowed minor 6th","Sexta menor emprestada"),t:L("Sighing and dark. Falls a half step to 5.","Escura, como um suspiro. Cai um semitom até o 5."),res:7},
+  {l:"6",n:L("La","Superdominante"),fn:L("Submediant","Superdominante"),t:L("Soft and open; the relative minor's root. Leans down to 5.","Suave e aberta; a tônica do relativo menor. Pende para baixo, até o 5."),res:7},
+  {l:"♭7",n:L("Te","Subtônica"),fn:L("Subtonic","Subtônica"),t:L("Mixolydian and blues colour. Drops to 6 or lifts a whole step to 1.","Cor mixolídia e de blues. Desce para o 6 ou sobe um tom até o 1."),res:9},
+  {l:"7",n:L("Ti","Sensível"),fn:L("Leading tone","Sensível"),t:L("The strongest pull in music: a half step up to 1.","A atração mais forte da música: um semitom acima está o 1."),res:12}];
+/* "♭3 · Me · Borrowed minor 3rd" in English; number and function only in Portuguese (Brazil uses fixed do) */
+const degFull=d=>L(`${d.l} · ${d.n} · ${d.fn}`,`${d.l} · ${d.fn}`);
 const DEG_LET=[0,1,1,2,2,3,3,4,5,5,6,6];
 /* level 2 is the major pentatonic (no half steps) so the step up from 1-3-5 is gentle; 4 and 7 arrive at level 3 */
 const DEG_SETS=[[0,4,7],[0,2,4,7,9],[0,2,4,5,7,9,11],[0,2,3,4,5,7,9,10,11],[0,1,2,3,4,5,6,7,8,9,10,11]];
-const IV={1:["m2","minor 2nd"],2:["M2","major 2nd"],3:["m3","minor 3rd"],4:["M3","major 3rd"],5:["P4","perfect 4th"],6:["TT","tritone"],7:["P5","perfect 5th"],8:["m6","minor 6th"],9:["M6","major 6th"],10:["m7","minor 7th"],11:["M7","major 7th"],12:["P8","octave"],14:["M9","major 9th"],15:["m10","minor 10th"],16:["M10","major 10th"],17:["P11","perfect 11th"],19:["P12","perfect 12th"]};
+const IV=L({1:["m2","minor 2nd"],2:["M2","major 2nd"],3:["m3","minor 3rd"],4:["M3","major 3rd"],5:["P4","perfect 4th"],6:["TT","tritone"],7:["P5","perfect 5th"],8:["m6","minor 6th"],9:["M6","major 6th"],10:["m7","minor 7th"],11:["M7","major 7th"],12:["P8","octave"],14:["M9","major 9th"],15:["m10","minor 10th"],16:["M10","major 10th"],17:["P11","perfect 11th"],19:["P12","perfect 12th"]},
+  {1:["2m","segunda menor"],2:["2M","segunda maior"],3:["3m","terça menor"],4:["3M","terça maior"],5:["4J","quarta justa"],6:["Trítono","trítono"],7:["5J","quinta justa"],8:["6m","sexta menor"],9:["6M","sexta maior"],10:["7m","sétima menor"],11:["7M","sétima maior"],12:["8J","oitava justa"],14:["9M","nona maior"],15:["10m","décima menor"],16:["10M","décima maior"],17:["11J","décima primeira justa"],19:["12J","décima segunda justa"]});
 const ALL12=[1,2,3,4,5,6,7,8,9,10,11,12];
 /* L1 three far-apart sizes; L2 adds m3 and P4; L3 seconds and sixths (all ascending); L4 all 12 up and down; L5 adds harmonic and compound */
 const IV_SETS=[[4,7,12],[3,4,5,7,12],[2,3,4,5,7,9,12],ALL12,ALL12.concat([14,15,16,17,19])];
 /* chord = [name, tones as [semitones, chord degree], how it sounds] */
+/* labels in Portuguese use Brazilian chord symbols (cifra): 7M, m7(♭5), °7, m(7M), 7(9)... */
 const CH={
-  maj:["Major",[[0,1],[4,3],[7,5]],"Bright and settled. A major 3rd with a minor 3rd on top."],
-  min:["Minor",[[0,1],[3,3],[7,5]],"Darker but still settled. A minor 3rd with a major 3rd on top."],
-  dim:["Diminished",[[0,1],[3,3],[6,5]],"Small and tense, like a minor chord squeezed. Two minor 3rds stacked; the ♭5 makes a tritone with the root."],
-  aug:["Augmented",[[0,1],[4,3],[8,5]],"Floating and unresolved, like a major chord stretched. Two major 3rds stacked; the ♯5 wants to keep rising."],
-  sus2:["Sus2",[[0,1],[2,2],[7,5]],"Open and neutral, neither major nor minor: the 2 replaces the 3rd. Lighter than Sus4, with less pull."],
-  sus4:["Sus4",[[0,1],[5,4],[7,5]],"Suspended and expectant. The 4 sits where the 3rd should be and wants to fall onto it."],
-  maj7:["Maj7",[[0,1],[4,3],[7,5],[11,7]],"Lush and soft. The 7 sits a half step under the octave."],
-  dom7:["Dom7",[[0,1],[4,3],[7,5],[10,7]],"Bluesy and restless, the V chord. The ♭7 sits a whole step under the octave and makes a tritone with the 3, which wants to resolve."],
-  m7:["Min7",[[0,1],[3,3],[7,5],[10,7]],"Smooth and mellow. A minor triad with a relaxed ♭7."],
-  m7b5:["Min7♭5",[[0,1],[3,3],[6,5],[10,7]],"Half-diminished: dark and searching, the ii chord of a minor key. A diminished triad with a ♭7; Dim7 lowers that 7th a half step more."],
-  dim7:["Dim7",[[0,1],[3,3],[6,5],[9,7]],"Suspense-film tension. Minor 3rds all the way up, perfectly symmetrical."],
-  mmaj7:["MinMaj7",[[0,1],[3,3],[7,5],[11,7]],"Noir tension: a minor triad clashing with a major 7."],
-  maj9:["Maj9",[[0,1],[4,3],[7,5],[11,7],[14,9]],"Airy and wide. Maj7 with a 9 on top."],
-  dom9:["Dom9",[[0,1],[4,3],[7,5],[10,7],[14,9]],"Funky, soulful dominant. Dom7 with a 9 on top."],
-  m9:["Min9",[[0,1],[3,3],[7,5],[10,7],[14,9]],"Deep neo-soul minor. Min7 with a 9 on top."],
-  six:["6",[[0,1],[4,3],[7,5],[9,6]],"Sweet and vintage. A major triad with the 6 on top; no 7th, so it stays at rest."],
-  m6:["Min6",[[0,1],[3,3],[7,5],[9,6]],"Bittersweet, spy-film minor. A minor triad with a major 6 on top."],
-  add9:["Add9",[[0,1],[4,3],[7,5],[14,9]],"Bright, shimmering pop chord. A major triad with a 9 and no 7th."],
-  sus7:["7sus4",[[0,1],[5,4],[7,5],[10,7]],"Open gospel and fusion dominant. The 4 replaces the 3rd, so the ♭7 floats without the tritone."],
-  dom7s9:["7♯9",[[0,1],[4,3],[7,5],[10,7],[15,9]],"Gritty and bluesy: the major 3rd grinds against a ♯9, the minor 3rd an octave up."],
-  dom7b9:["7♭9",[[0,1],[4,3],[7,5],[10,7],[13,9]],"Dark, Spanish-tinged dominant. The ♭9 sits a half step over the root and pulls hard to a minor chord."],
-  dom13:["13",[[0,1],[4,3],[10,7],[14,9],[21,13]],"Big-band and neo-soul dominant: 3, ♭7, 9 and 13 over the root, 5th left out. Rich but bright."]};
+  maj:[L("Major","Maior"),[[0,1],[4,3],[7,5]],L("Bright and settled. A major 3rd with a minor 3rd on top.","Brilhante e resolvido. Uma terça maior com uma terça menor em cima.")],
+  min:[L("Minor","Menor"),[[0,1],[3,3],[7,5]],L("Darker but still settled. A minor 3rd with a major 3rd on top.","Mais escuro, mas ainda resolvido. Uma terça menor com uma terça maior em cima.")],
+  dim:[L("Diminished","Diminuto"),[[0,1],[3,3],[6,5]],L("Small and tense, like a minor chord squeezed. Two minor 3rds stacked; the ♭5 makes a tritone with the root.","Pequeno e tenso, como um acorde menor espremido. Duas terças menores empilhadas; a ♭5 forma um trítono com a fundamental.")],
+  aug:[L("Augmented","Aumentado"),[[0,1],[4,3],[8,5]],L("Floating and unresolved, like a major chord stretched. Two major 3rds stacked; the ♯5 wants to keep rising.","Flutuante e sem resolução, como um acorde maior esticado. Duas terças maiores empilhadas; a ♯5 quer continuar subindo.")],
+  sus2:[L("Sus2","sus2"),[[0,1],[2,2],[7,5]],L("Open and neutral, neither major nor minor: the 2 replaces the 3rd. Lighter than Sus4, with less pull.","Aberto e neutro, nem maior nem menor: o 2 substitui a terça. Mais leve que o sus4, com menos atração.")],
+  sus4:[L("Sus4","sus4"),[[0,1],[5,4],[7,5]],L("Suspended and expectant. The 4 sits where the 3rd should be and wants to fall onto it.","Suspenso, à espera. O 4 fica onde a terça deveria estar e quer cair nela.")],
+  maj7:[L("Maj7","7M"),[[0,1],[4,3],[7,5],[11,7]],L("Lush and soft. The 7 sits a half step under the octave.","Cheio e suave. A 7 fica um semitom abaixo da oitava.")],
+  dom7:[L("Dom7","7"),[[0,1],[4,3],[7,5],[10,7]],L("Bluesy and restless, the V chord. The ♭7 sits a whole step under the octave and makes a tritone with the 3, which wants to resolve.","Sétima dominante: inquieto, com cor de blues; é o acorde do V grau. A ♭7 fica um tom abaixo da oitava e forma um trítono com a 3, que quer resolver.")],
+  m7:[L("Min7","m7"),[[0,1],[3,3],[7,5],[10,7]],L("Smooth and mellow. A minor triad with a relaxed ♭7.","Macio e tranquilo. Uma tríade menor com uma ♭7 relaxada.")],
+  m7b5:[L("Min7♭5","m7(♭5)"),[[0,1],[3,3],[6,5],[10,7]],L("Half-diminished: dark and searching, the ii chord of a minor key. A diminished triad with a ♭7; Dim7 lowers that 7th a half step more.","Meio-diminuto: escuro e inquieto, o acorde do II grau num tom menor. Uma tríade diminuta com ♭7; o °7 abaixa essa sétima mais um semitom.")],
+  dim7:[L("Dim7","°7"),[[0,1],[3,3],[6,5],[9,7]],L("Suspense-film tension. Minor 3rds all the way up, perfectly symmetrical.","Diminuto com sétima: tensão de filme de suspense. Terças menores até o topo, perfeitamente simétrico.")],
+  mmaj7:[L("MinMaj7","m(7M)"),[[0,1],[3,3],[7,5],[11,7]],L("Noir tension: a minor triad clashing with a major 7.","Tensão de filme noir: uma tríade menor batendo contra uma 7 maior.")],
+  maj9:[L("Maj9","7M(9)"),[[0,1],[4,3],[7,5],[11,7],[14,9]],L("Airy and wide. Maj7 with a 9 on top.","Aéreo e largo. Um 7M com a 9 em cima.")],
+  dom9:[L("Dom9","7(9)"),[[0,1],[4,3],[7,5],[10,7],[14,9]],L("Funky, soulful dominant. Dom7 with a 9 on top.","Dominante com cara de funk e soul. Um 7 com a 9 em cima.")],
+  m9:[L("Min9","m7(9)"),[[0,1],[3,3],[7,5],[10,7],[14,9]],L("Deep neo-soul minor. Min7 with a 9 on top.","Menor profundo, de neo-soul. Um m7 com a 9 em cima.")],
+  six:["6",[[0,1],[4,3],[7,5],[9,6]],L("Sweet and vintage. A major triad with the 6 on top; no 7th, so it stays at rest.","Doce e vintage. Uma tríade maior com a 6 em cima; sem sétima, então fica em repouso.")],
+  m6:[L("Min6","m6"),[[0,1],[3,3],[7,5],[9,6]],L("Bittersweet, spy-film minor. A minor triad with a major 6 on top.","Agridoce, menor de filme de espião. Uma tríade menor com uma 6 maior em cima.")],
+  add9:[L("Add9","add9"),[[0,1],[4,3],[7,5],[14,9]],L("Bright, shimmering pop chord. A major triad with a 9 and no 7th.","Acorde pop brilhante e cintilante. Uma tríade maior com a 9 e sem sétima.")],
+  sus7:[L("7sus4","7(4)"),[[0,1],[5,4],[7,5],[10,7]],L("Open gospel and fusion dominant. The 4 replaces the 3rd, so the ♭7 floats without the tritone.","Dominante aberto de gospel e fusion. O 4 substitui a terça, então a ♭7 flutua sem o trítono.")],
+  dom7s9:[L("7♯9","7(♯9)"),[[0,1],[4,3],[7,5],[10,7],[15,9]],L("Gritty and bluesy: the major 3rd grinds against a ♯9, the minor 3rd an octave up.","Sujo, com cara de blues: a terça maior range contra a ♯9, que é a terça menor uma oitava acima.")],
+  dom7b9:[L("7♭9","7(♭9)"),[[0,1],[4,3],[7,5],[10,7],[13,9]],L("Dark, Spanish-tinged dominant. The ♭9 sits a half step over the root and pulls hard to a minor chord.","Dominante escuro, com cor espanhola. A ♭9 fica um semitom acima da fundamental e puxa forte para um acorde menor.")],
+  dom13:[L("13","7(13)"),[[0,1],[4,3],[10,7],[14,9],[21,13]],L("Big-band and neo-soul dominant: 3, ♭7, 9 and 13 over the root, 5th left out. Rich but bright.","Dominante de big band e neo-soul: 3, ♭7, 9 e 13 sobre a fundamental, sem a 5. Rico, mas brilhante.")]};
 const NAT={1:0,2:2,3:4,4:5,5:7,6:9,7:11,9:14,11:17,13:21};
 /* chords whose inversions just turn into another chord (C6/E = Am7/E), so they are always played in root position */
 const CH_NOINV=new Set(["six","m6"]);
@@ -715,10 +738,10 @@ function chordDiff(a,b,rn){
   const A={},B={}; CH[a][1].forEach(x=>A[x[1]]=x); CH[b][1].forEach(x=>B[x[1]]=x);
   const nm=z=>`${degLab(z)} (${spell(rn,z[0],(z[1]-1)%7)})`, parts=[];
   [1,2,3,4,5,6,7,9,13].forEach(d=>{ const x=A[d], y=B[d];
-    if(x&&y&&x[0]!==y[0]) parts.push(`${nm(x)} where ${CH[b][0]} has ${nm(y)}`);
-    else if(x&&!y) parts.push(`${nm(x)}, which ${CH[b][0]} doesn't`);
-    else if(!x&&y) parts.push(`no ${nm(y)}`); });
-  return `${CH[a][0]} has ${parts.join("; ")}.`;
+    if(x&&y&&x[0]!==y[0]) parts.push(L(`${nm(x)} where ${CH[b][0]} has ${nm(y)}`,`${nm(x)} onde o ${CH[b][0]} tem ${nm(y)}`));
+    else if(x&&!y) parts.push(L(`${nm(x)}, which ${CH[b][0]} doesn't`,`${nm(x)}, que o ${CH[b][0]} não tem`));
+    else if(!x&&y) parts.push(L(`no ${nm(y)}`,`não tem ${nm(y)}`)); });
+  return L(`${CH[a][0]} has ${parts.join("; ")}.`,`O acorde ${CH[a][0]} tem ${parts.join("; ")}.`);
 }
 const CH_SETS=[["maj","min"],["maj","min","dim","aug"],["maj","min","dim","aug","sus2","sus4","maj7","dom7","m7"],
   ["maj","min","dim","aug","sus4","maj7","dom7","m7","m7b5","six","m6","add9","sus7"],
@@ -729,8 +752,10 @@ function chAmbiguous(t,inv,set){
   const tones=CH[t][1], bass=tones[inv][0]%12, pcs=new Set(tones.map(x=>((x[0]-bass)%12+12)%12));
   return set.some(k=>k!==t && CH[k][1].length===tones.length && CH[k][1].every(x=>pcs.has(x[0]%12)));
 }
-const BAND_DESC={31:"Sub rumble",63:"Sub · kick weight",125:"Bass body",250:"Warmth · mud",500:"Boxy",1000:"Honk · nasal",2000:"Presence · bite",4000:"Edge · harsh",8000:"Sibilance · crisp",16000:"Air"};
-const BAND_TIP={31:"Felt more than heard; small speakers can't play it. Cut it on almost everything but kick and sub.",63:"Kick thump, 808 fundamental. Where the sub lives.",125:"Bass guitar and synth bass body, low male vocal chest.",250:"Fullness or mud. The usual cut on guitars, pads and vocals.",500:"Cardboard, boxy tone. Small cuts open up a busy mix.",1000:"Honk and nasal tone, the middle of the telephone band. A boost sounds like a voice through a cheap speaker.",2000:"Bite and attack. Vocal intelligibility, guitar pick.",4000:"Edge and harshness. The ear is most sensitive around here, so boosts tire it fast.",8000:"Sibilance, hi-hat sizzle, de-esser territory.",16000:"Air and sheen. Gentle shelves, never surgical."};
+const BAND_DESC=L({31:"Sub rumble",63:"Sub · kick weight",125:"Bass body",250:"Warmth · mud",500:"Boxy",1000:"Honk · nasal",2000:"Presence · bite",4000:"Edge · harsh",8000:"Sibilance · crisp",16000:"Air"},
+  {31:"Sub · ronco",63:"Sub · peso do kick",125:"Corpo do grave",250:"Calor · embolado",500:"Oco · papelão",1000:"Anasalado",2000:"Presença · definição",4000:"Estridente · áspero",8000:"Sibilância · nitidez",16000:"Ar"});
+const BAND_TIP=L({31:"Felt more than heard; small speakers can't play it. Cut it on almost everything but kick and sub.",63:"Kick thump, 808 fundamental. Where the sub lives.",125:"Bass guitar and synth bass body, low male vocal chest.",250:"Fullness or mud. The usual cut on guitars, pads and vocals.",500:"Cardboard, boxy tone. Small cuts open up a busy mix.",1000:"Honk and nasal tone, the middle of the telephone band. A boost sounds like a voice through a cheap speaker.",2000:"Bite and attack. Vocal intelligibility, guitar pick.",4000:"Edge and harshness. The ear is most sensitive around here, so boosts tire it fast.",8000:"Sibilance, hi-hat sizzle, de-esser territory.",16000:"Air and sheen. Gentle shelves, never surgical."},
+  {31:"Mais sentido que ouvido; caixas de som pequenas não reproduzem. Corte em quase tudo, menos no kick e no sub.",63:"O soco do kick, a fundamental do 808. Onde mora o sub.",125:"Corpo do baixo e do synth bass, o peito de uma voz masculina grave.",250:"Encorpado ou embolado. O corte de sempre em guitarras, pads e vozes.",500:"Som oco, de caixa de papelão. Pequenos cortes abrem uma mix cheia.",1000:"Som anasalado, o meio da banda do telefone. Um boost soa como voz num alto-falante barato.",2000:"Presença e definição. Inteligibilidade da voz, palhetada da guitarra.",4000:"Som estridente e áspero. O ouvido é mais sensível por aqui, então boosts cansam rápido.",8000:"Sibilância, chiado do chimbal, território do de-esser.",16000:"Ar e brilho. Aqui se usa shelf suave, nunca ajuste cirúrgico."});
 const FREQ_CFG=[{bands:[125,1000,8000],g:15,pm:false,src:"keys"},{bands:[125,500,2000,8000],g:12,pm:false,src:"keys"},
   {bands:[63,125,250,500,1000,2000,4000,8000],g:12,pm:false,src:"groove"},{bands:[63,125,250,500,1000,2000,4000,8000,16000],g:9,pm:true,src:"groove"},
   {bands:[31,63,125,250,500,1000,2000,4000,8000,16000],g:6,pm:true,src:"groove"}];
@@ -743,27 +768,32 @@ const ab=[{id:"A",label:"A"},{id:"B",label:"B"}];
 /* Camelot wheel (Mixed In Key): 1–12 step clockwise by 5ths, A = minor, B = major. 8B = C major, 8A = A minor. */
 /* 1A and 12A are spelled G♯m / C♯m (Mixed In Key prints A♭m / D♭m, which need F♭, C♭ and B𝄫) */
 const CAM_B=["B","F♯","D♭","A♭","E♭","B♭","F","C","G","D","A","E"], CAM_A=["G♯","E♭","B♭","F","C","G","D","A","E","B","F♯","C♯"];
-const CAM_ALT={"1A":"A♭ minor","2A":"D♯ minor","12A":"D♭ minor","3B":"C♯ major","2B":"G♭ major"};
+const MAJ=L(" major"," maior"), MIN=L(" minor"," menor");
+const SOLF={C:"dó",D:"ré",E:"mi",F:"fá",G:"sol",A:"lá",B:"si"};
+/* a note named in running text: letters in English, syllables in Portuguese (E♭ → mi♭) */
+const nn=r=>LANG==="pt"?SOLF[r[0]]+r.slice(1):r;
+const keyWord=(r,minor)=>nn(r)+(minor?MIN:MAJ);
+const CAM_ALT={"1A":keyWord("A♭",1),"2A":keyWord("D♯",1),"12A":keyWord("D♭",1),"3B":keyWord("C♯",0),"2B":keyWord("G♭",0)};
 const cam=(n,l)=>({n:((n-1)%12+12)%12+1,l});
 const flipL=l=>l==="A"?"B":"A";
 const camCode=k=>k.n+k.l;
 const camRoot=k=>(k.l==="A"?CAM_A:CAM_B)[k.n-1];
 const camPc=k=>((7*(k.n-8)+(k.l==="A"?9:0))%12+12)%12;
-const camName=k=>camRoot(k)+(k.l==="A"?" minor":" major")+(CAM_ALT[camCode(k)]?` / ${CAM_ALT[camCode(k)]}`:"");
+const camName=k=>keyWord(camRoot(k),k.l==="A")+(CAM_ALT[camCode(k)]?` / ${CAM_ALT[camCode(k)]}`:"");
 const camShort=k=>camRoot(k)+(k.l==="A"?"m":"");
 const CAM_SCALE={A:[0,2,3,5,7,8,10],B:[0,2,4,5,7,9,11]};
 const camScale=k=>CAM_SCALE[k.l].map((s,i)=>spell(camRoot(k),s,i));
 const camPcs=k=>CAM_SCALE[k.l].map(s=>(camPc(k)+s)%12);
 /* the moves; `to` maps Loop A's key to Loop B's */
 const MV={
-  same:{label:"Same key",sub:"same code",ok:true,to:k=>cam(k.n,k.l)},
-  up1:{label:"+1",sub:"clockwise",ok:true,to:k=>cam(k.n+1,k.l)},
-  down1:{label:"−1",sub:"anticlockwise",ok:true,to:k=>cam(k.n-1,k.l)},
-  rel:{label:"Relative",sub:"A ↔ B",ok:true,to:k=>cam(k.n,flipL(k.l))},
+  same:{label:L("Same key","Mesmo tom"),sub:L("same code","mesmo código"),ok:true,to:k=>cam(k.n,k.l)},
+  up1:{label:"+1",sub:L("clockwise","sentido horário"),ok:true,to:k=>cam(k.n+1,k.l)},
+  down1:{label:"−1",sub:L("anticlockwise","anti-horário"),ok:true,to:k=>cam(k.n-1,k.l)},
+  rel:{label:L("Relative","Relativo"),sub:"A ↔ B",ok:true,to:k=>cam(k.n,flipL(k.l))},
   diag:{label:"Diagonal",sub:"+1 A→B · −1 B→A",ok:true,to:k=>k.l==="A"?cam(k.n+1,"B"):cam(k.n-1,"A")},
-  boost2:{label:"+2 boost",sub:"up a whole step",ok:true,to:k=>cam(k.n+2,k.l)},
-  boost7:{label:"+7 boost",sub:"up a semitone",ok:true,to:k=>cam(k.n+7,k.l)},
-  clash:{label:"Clash",sub:"rubs in the blend",ok:false}};
+  boost2:{label:L("+2 boost","Boost +2"),sub:L("up a whole step","sobe 1 tom (2 semitons)"),ok:true,to:k=>cam(k.n+2,k.l)},
+  boost7:{label:L("+7 boost","Boost +7"),sub:L("up a semitone","sobe um semitom"),ok:true,to:k=>cam(k.n+7,k.l)},
+  clash:{label:L("Clash","Choque"),sub:L("rubs in the blend","briga na transição"),ok:false}};
 const CAM_LV=[
   {q:"compat",moves:["same","up1","down1","rel","clash","clash","clash"]},
   {q:"move",moves:["same","up1","rel","clash"]},
@@ -778,7 +808,8 @@ const CAM_ROMAN={A:["i","ii°","III","iv","v","VI","VII"],B:["I","ii","iii","IV"
 const camProgName=(l,pi)=>CAM_PROG[l][pi].map(d=>CAM_ROMAN[l][d]).join("–");
 /* hooks: [eighth-note position in the chord, scale steps above the chord root] */
 const CAM_HOOKS=[[[0,4],[1,2],[2,4],[3,5]],[[0,2],[1.5,4],[3,3]],[[0,7],[1,6],[2,4],[3,2]],[[0,0],[1,2],[2,4],[2.5,7],[3,4]]];
-const CAM_IDEAS={pad:"Pad + bass",stabs:"Offbeat stabs",arp:"Pluck arpeggio",hook:"Melody hook",broken:"Broken keys"};
+const CAM_IDEAS=L({pad:"Pad + bass",stabs:"Offbeat stabs",arp:"Pluck arpeggio",hook:"Melody hook",broken:"Broken keys"},
+  {pad:"Pad + baixo",stabs:"Stabs no contratempo",arp:"Arpejo de pluck",hook:"Hook melódico",broken:"Acordes quebrados no teclado"});
 const CAM_BEAT=60/124, CAM_CH=2*CAM_BEAT, CAM_LEN=4*CAM_CH;
 const win=(pc,lo)=>lo+((pc-lo)%12+12)%12;   // put a pitch class in the octave starting at midi `lo`
 /* spec = {pi:{A,B} progression index per mode, idea, hook} */
@@ -820,139 +851,152 @@ function camShared(ka,kb){
 }
 function camRel(ka,kb){
   const d=(camPc(kb)-camPc(ka)+12)%12, ta=camRoot(ka), tb=camRoot(kb), sh=camShared(ka,kb);
-  const ton=d===0?`Same tonic (${ta})`:`${tb} is a ${ivLong(d)} above ${ta}${d>6?` (a ${ivLong(12-d)} below)`:""}`;
-  const notes=sh.n===7?"all 7 notes shared":`${sh.n} of 7 notes shared: ${sh.out.join(" ")} ${sh.out.length>1?"become":"becomes"} ${sh.inn.join(" ")}`;
+  const ton=d===0?L(`Same tonic (${ta})`,`Mesma tônica (${nn(ta)})`):L(`${tb} is a ${ivLong(d)} above ${ta}${d>6?` (a ${ivLong(12-d)} below)`:""}`,`De ${nn(ta)} a ${nn(tb)}: ${ivLong(d)} acima${d>6?` (${ivLong(12-d)} abaixo)`:""}`);
+  const notes=sh.n===7?L("all 7 notes shared","as 7 notas em comum"):L(`${sh.n} of 7 notes shared: ${sh.out.join(" ")} ${sh.out.length>1?"become":"becomes"} ${sh.inn.join(" ")}`,`${sh.n} de 7 notas em comum: ${sh.out.join(" ")} ${sh.out.length>1?"viram":"vira"} ${sh.inn.join(" ")}`);
   return `${ton}; ${notes}.`;
 }
 
+/* review-line headings: FB_FIRST matches on these, so they are defined once */
+const T_ANS=L("Answer","Resposta"), T_YOU=L("You chose","Você escolheu"), T_DIFF=L("The difference","A diferença");
+const T_AGAIN=L("Hear it again","Ouvir de novo"), T_CY=L("Correct → yours","Certa → a sua"), T_YOURS=L("Yours","A sua");
 const M={
- degrees:{name:"Scale degrees",desc:"Hear the key, name the note's function",
-  tip:"Sing 1 right after the cadence, then walk up the scale until you reach the note. If it is near the top, walk down from the high 1 instead. Then feel where it wants to go: 7 pulls up to 1, 4 leans down to 3.",
-  gen(r,L){ const tonic=55+Math.floor(r()*10), set=DEG_SETS[L-1], s=pick(r,set), key=ROOT_NAME[tonic%12];
+ degrees:{name:L("Scale degrees","Graus da escala"),desc:L("Hear the key, name the note's function","Ouça o tom e diga a função da nota"),
+  tip:L("Sing 1 right after the cadence, then walk up the scale until you reach the note. If it is near the top, walk down from the high 1 instead. Then feel where it wants to go: 7 pulls up to 1, 4 leans down to 3.",
+    "Cante o 1 logo depois da cadência e suba pela escala até chegar na nota. Se ela estiver perto do topo, desça a partir do 1 agudo. Depois sinta para onde ela quer ir: o 7 puxa para o 1, o 4 pende para o 3."),
+  gen(r,lv){ const tonic=55+Math.floor(r()*10), set=DEG_SETS[lv-1], s=pick(r,set), key=ROOT_NAME[tonic%12];
    // from level 3 the target can sound an octave below or above, so the job of the note is heard, not its distance from 1
-   const oct=L>=3?pick(r,[0,0,-12,12]):0, tgt=tonic+s+oct;
+   const oct=lv>=3?pick(r,[0,0,-12,12]):0, tgt=tonic+s+oct;
    const sp=x=>spell(key,x,DEG_LET[x]), scale=[0,2,4,5,7,9,11].map(sp).join(" ");
    const cad=t=>{ [[0,4,7],[0,5,9],[-1,2,7],[0,4,7]].forEach((c,i)=>{ chord(c.map(x=>tonic+x),t+i*0.6,0.75); note(m2f(tonic-12+[0,5,7,0][i]),t+i*0.6,0.75,0.12); }); };
    const I=t=>{ chord([tonic,tonic+4,tonic+7],t,1.0); note(m2f(tonic-12),t,1.0,0.12); };
    const over=(t,x)=>{ I(t); note(m2f(tonic+x),t+1.1,1.7,0.3); };
-   return {prompt:`Key of ${key} major (${scale}). After the I–IV–V–I cadence, which scale degree is the last note?`,
+   return {prompt:L(`Key of ${key} major (${scale}). After the I–IV–V–I cadence, which scale degree is the last note?`,`Tom de ${keyWord(key,0)} (${scale}). Depois da cadência I–IV–V–I, qual grau da escala é a última nota?`),
     review(p){ const pi=+p, d=DEG[s];
-     const lines=[["Answer",`${d.l} · ${d.n} · ${d.fn}: ${sp(s)}`],
-                  ["From the tonic",(s===0?`${key} itself`:`${ivLong(s)} above ${key} (${s} semitone${s>1?"s":""})`)+(oct?`, played an octave ${oct>0?"higher":"lower"}`:"")],
-                  ["Tendency",d.t]];
-     const sounds=[{label:"Hear it resolve",fn:()=>{const t=start(); I(t); note(m2f(tonic+s),t+1.1,0.9,0.3); note(m2f(tonic+d.res),t+2.0,1.6,0.3); sched(d.l+" → "+DEG[d.res%12].l,t+1.1);}}];
+     const lines=[[T_ANS,`${degFull(d)}: ${sp(s)}`],
+                  [L("From the tonic","A partir da tônica"),(s===0?L(`${key} itself`,`O próprio ${nn(key)}`):L(`${ivLong(s)} above ${key} (${nSemi(s)})`,`${cap1(ivLong(s))} acima de ${nn(key)} (${nSemi(s)})`))+(oct?L(`, played an octave ${oct>0?"higher":"lower"}`,`, tocada uma oitava ${oct>0?"acima":"abaixo"}`):"")],
+                  [L("Tendency","Tendência"),d.t]];
+     const sounds=[{label:L("Hear it resolve","Ouvir a resolução"),fn:()=>{const t=start(); I(t); note(m2f(tonic+s),t+1.1,0.9,0.3); note(m2f(tonic+d.res),t+2.0,1.6,0.3); sched(d.l+" → "+DEG[d.res%12].l,t+1.1);}}];
      if(pi!==s){ const g=Math.abs(pi-s);
-       lines.splice(1,0,["You chose",`${DEG[pi].l} · ${DEG[pi].n} · ${DEG[pi].fn}: ${sp(pi)}, a ${ivLong(g)} ${pi>s?"too high":"too low"}`]);
-       sounds.push({label:"Correct over I",fn:()=>over(start(),s)},{label:"Yours over I",fn:()=>over(start(),pi)}); }
+       lines.splice(1,0,[T_YOU,L(`${degFull(DEG[pi])}: ${sp(pi)}, a ${ivLong(g)} ${pi>s?"too high":"too low"}`,`${degFull(DEG[pi])}: ${sp(pi)}, ${ivLong(g)} ${pi>s?"acima":"abaixo"} da resposta certa`)]);
+       sounds.push({label:L("Correct over I","Certa sobre o I"),fn:()=>over(start(),s)},{label:L("Yours over I","A sua sobre o I"),fn:()=>over(start(),pi)}); }
      return {lines,sounds}; },
-    sounds:[{label:"Cadence + note",fn:()=>{const t=start(); cad(t); note(m2f(tgt),t+2.7,1.8,0.3); sched("Cadence…",t); sched("Target note",t+2.7);}},
-            {label:"Note only",fn:()=>{const t=start(); note(m2f(tgt),t,1.8,0.3);}},
-            {label:"Tonic",fn:()=>{const t=start(); note(m2f(tonic),t,1.8,0.3);}}],
+    sounds:[{label:L("Cadence + note","Cadência + nota"),fn:()=>{const t=start(); cad(t); note(m2f(tgt),t+2.7,1.8,0.3); sched(L("Cadence…","Cadência…"),t); sched(L("Target note","Nota-alvo"),t+2.7);}},
+            {label:L("Note only","Só a nota"),fn:()=>{const t=start(); note(m2f(tgt),t,1.8,0.3);}},
+            {label:L("Tonic","Tônica"),fn:()=>{const t=start(); note(m2f(tonic),t,1.8,0.3);}}],
     choices:set.map(x=>({id:String(x),label:DEG[x].l,sub:DEG[x].n})), answer:String(s),
-    explain:`${DEG[s].l} (${DEG[s].n}): ${sp(s)} in ${key} major.`};
+    explain:L(`${DEG[s].l} (${DEG[s].n}): ${sp(s)} in ${key} major.`,`${DEG[s].l} (${DEG[s].fn}): ${sp(s)} em ${keyWord(key,0)}.`)};
   }},
- intervals:{name:"Intervals",desc:"Melodic and harmonic, up to compound",
-  tip:"First decide small, medium or large, then listen to the character. 3rds and 6ths sound sweet; 4ths, 5ths and octaves sound open and hollow; 2nds and 7ths sound tense; the tritone sounds unstable. If you are unsure, sing the two notes back.",
-  gen(r,L){ const root=50+Math.floor(r()*12), set=IV_SETS[L-1], s=pick(r,set);
+ intervals:{name:L("Intervals","Intervalos"),desc:L("Melodic and harmonic, up to compound","Melódicos e harmônicos, até os compostos"),
+  tip:L("First decide small, medium or large, then listen to the character. 3rds and 6ths sound sweet; 4ths, 5ths and octaves sound open and hollow; 2nds and 7ths sound tense; the tritone sounds unstable. If you are unsure, sing the two notes back.",
+    "Primeiro decida se o intervalo é pequeno, médio ou grande, depois ouça o caráter. Terças e sextas soam doces; quartas, quintas e oitavas soam abertas e ocas; segundas e sétimas soam tensas; o trítono soa instável. Na dúvida, cante as duas notas de volta."),
+  gen(r,lv){ const root=50+Math.floor(r()*12), set=IV_SETS[lv-1], s=pick(r,set);
    // L1–4 ascending only; falling and harmonic intervals arrive together at L5 (compound ones never fall)
-   let dir=L<=4?"asc":pick(r,["asc","desc","harm"]); if(s>12&&dir==="desc") dir="asc";
+   let dir=lv<=4?"asc":pick(r,["asc","desc","harm"]); if(s>12&&dir==="desc") dir="asc";
    const play=(t,d,x)=>{ const v=0.3; x=x==null?s:x; if(d==="harm"){chord([root,root+x],t,1.8);} else if(d==="asc"){note(m2f(root),t,1.1,v);note(m2f(root+x),t+0.75,1.4,v);} else {note(m2f(root+x),t,1.1,v);note(m2f(root),t+0.75,1.4,v);} };
-   const dl={asc:"Ascending",desc:"Descending",harm:"Harmonic"}[dir], cap=x=>x[0].toUpperCase()+x.slice(1), st=x=>`${x} semitone${x>1?"s":""}`;
-   return {prompt:`${dl} interval. Name it.`,
+   const dl=L({asc:"Ascending",desc:"Descending",harm:"Harmonic"},{asc:"ascendente",desc:"descendente",harm:"harmônico"})[dir], cap=x=>x[0].toUpperCase()+x.slice(1), st=nSemi;
+   const lo=NOTE_NAMES[root%12], hi=NOTE_NAMES[(root+s)%12];   // single notes in letters in both languages; syllables only name keys
+   return {prompt:L(`${dl} interval. Name it.`,`Intervalo ${dl}. Qual é?`),
     review(p){ const pi=+p;
-     const lines=[["Answer",`${cap(IV[s][1])}, ${st(s)}. ${IV_CHAR[s]}`]];
-     const sounds=[{label:"Hear it again",fn:()=>play(start(),dir)}];
+     const lines=[[T_ANS,`${cap(IV[s][1])}, ${st(s)}. ${IV_CHAR[s]}`]];
+     const sounds=[{label:T_AGAIN,fn:()=>play(start(),dir)}];
      if(pi!==s){ const d=Math.abs(pi-s);
-       lines.push(["You chose",`${cap(IV[pi][1])}, ${st(pi)}: ${st(d)} too ${pi>s?"wide":"narrow"}. ${IV_CHAR[pi]}`]);
-       sounds.push({label:"Correct → yours",fn:()=>{ const t=start(); play(t,dir,s); play(t+2.4,dir,pi); sched(IV[s][0],t); sched(IV[pi][0],t+2.4); sched("",t+4.4); }},
-                   {label:"Yours",fn:()=>play(start(),dir,pi)}); }
+       lines.push([T_YOU,L(`${cap(IV[pi][1])}, ${st(pi)}: ${st(d)} too ${pi>s?"wide":"narrow"}. ${IV_CHAR[pi]}`,`${cap(IV[pi][1])}, ${st(pi)}: ${st(d)} ${pi>s?"a mais":"a menos"}. ${IV_CHAR[pi]}`)]);
+       sounds.push({label:T_CY,fn:()=>{ const t=start(); play(t,dir,s); play(t+2.4,dir,pi); sched(IV[s][0],t); sched(IV[pi][0],t+2.4); sched("",t+4.4); }},
+                   {label:T_YOURS,fn:()=>play(start(),dir,pi)}); }
      return {lines,sounds}; },
-    sounds:[{label:"Play",fn:()=>play(start(),dir)},{label:"Together",fn:()=>play(start(),"harm")}],
-    choices:set.map(x=>({id:String(x),label:IV[x][0],sub:x+(x>1?" semitones":" semitone")})), answer:String(s),
-    explain:`${IV[s][1][0].toUpperCase()+IV[s][1].slice(1)}, ${s} semitone${s>1?"s":""} (${dir==="desc"?`${NOTE_NAMES[(root+s)%12]} down to ${NOTE_NAMES[root%12]}`:dir==="harm"?`${NOTE_NAMES[root%12]} and ${NOTE_NAMES[(root+s)%12]} together`:`${NOTE_NAMES[root%12]} up to ${NOTE_NAMES[(root+s)%12]}`}). ${IV_CHAR[s]}`};
+    sounds:[{label:L("Play","Tocar"),fn:()=>play(start(),dir)},{label:L("Together","Juntas"),fn:()=>play(start(),"harm")}],
+    choices:set.map(x=>({id:String(x),label:IV[x][0],sub:nSemi(x)})), answer:String(s),
+    explain:`${cap(IV[s][1])}, ${nSemi(s)} (${dir==="desc"?L(`${hi} down to ${lo}`,`${hi} descendo para ${lo}`):dir==="harm"?L(`${lo} and ${hi} together`,`${lo} e ${hi} juntas`):L(`${lo} up to ${hi}`,`${lo} subindo para ${hi}`)}). ${IV_CHAR[s]}`};
   }},
- chords:{name:"Chord quality",desc:"Triads to 13ths, in varied voicings and sounds",
-  tip:"Listen for the 3rd first (major or minor), then the 5th (perfect, flat or sharp), then what sits on top: a 6, a 7th, a 9. The instrument changes every question (keys, pad, pluck, organ), so ignore the tone and follow the notes. Arpeggio plays the notes one by one when the block chord is unclear.",
-  gen(r,L){ const set=CH_SETS[L-1], root=46+Math.floor(r()*13), rn=ROOT_NAME[root%12], t=pick(r,set), c=CH[t];
+ chords:{name:L("Chord quality","Qualidade do acorde"),desc:L("Triads to 13ths, in varied voicings and sounds","De tríades a acordes com 13, em disposições e timbres variados"),
+  tip:L("Listen for the 3rd first (major or minor), then the 5th (perfect, flat or sharp), then what sits on top: a 6, a 7th, a 9. The instrument changes every question (keys, pad, pluck, organ), so ignore the tone and follow the notes. Arpeggio plays the notes one by one when the block chord is unclear.",
+    "Procure primeiro a terça (maior ou menor), depois a quinta (justa, diminuta ou aumentada), depois o que está em cima: uma 6, uma 7, uma 9. O instrumento muda a cada pergunta (teclado, pad, pluck, órgão), então ignore o timbre e siga as notas. Arpejo toca as notas uma a uma quando o acorde em bloco não estiver claro."),
+  gen(r,lv){ const set=CH_SETS[lv-1], root=46+Math.floor(r()*13), rn=ROOT_NAME[root%12], t=pick(r,set), c=CH[t];
    let inv=0;
-   if(L>=4 && c[1].length<=4 && !CH_NOINV.has(t)){ const i=Math.floor(r()*c[1].length); if(!chAmbiguous(t,i,set)) inv=i; }
-   const open=L>=3 && c[1].length<=4 && r()<0.4, tim=pick(r,["keys","pad","pluck","organ"]);
+   if(lv>=4 && c[1].length<=4 && !CH_NOINV.has(t)){ const i=Math.floor(r()*c[1].length); if(!chAmbiguous(t,i,set)) inv=i; }
+   const open=lv>=3 && c[1].length<=4 && r()<0.4, tim=pick(r,["keys","pad","pluck","organ"]);
    /* open = spread voicing: the second-lowest note jumps up an octave (C E G B → C G B E), bass unchanged */
    const voice=k=>{ const tones=CH[k][1], i2=Math.min(inv,tones.length-1);
      const v=tones.slice(i2).concat(tones.slice(0,i2)).map((x,i)=>({x,m:root+x[0]+(i>=tones.length-i2?12:0)}));
      if(open && v.length<=4){ v[1].m+=12; v.sort((a,b)=>a.m-b.m); }
      return {n:v.map(o=>o.m),tt:v.map(o=>o.x),i2}; };
    const v=voice(t), notes=v.n;
-   const INV=["root position","1st inversion","2nd inversion","3rd inversion"];
+   const INV=L(["root position","1st inversion","2nd inversion","3rd inversion"],["posição fundamental","1ª inversão","2ª inversão","3ª inversão"]);
    const bassFirst=(t0,n)=>{ note(m2f(n[0]),t0,2.9,0.26,null,tim); chord(n.slice(1),t0+0.45,2.4,0,tim); };
-   return {prompt:`Name the chord quality${L>=4?" (it may be inverted)":""}.`,
-    sounds:[{label:"Block",fn:()=>chord(notes,start(),2.4,0,tim)},{label:"Arpeggio",fn:()=>chord(notes,start(),2.6,0.3,tim)},{label:"Bass, then chord",fn:()=>bassFirst(start(),notes)}],
+   const on=(k)=>L(`${CH[k][0]} on ${rn}`,`${CH[k][0]}, fundamental ${rn}`);
+   return {prompt:L(`Name the chord quality${lv>=4?" (it may be inverted)":""}.`,`Qual é a qualidade do acorde${lv>=4?" (pode estar invertido)":""}?`),
+    sounds:[{label:L("Block","Bloco"),fn:()=>chord(notes,start(),2.4,0,tim)},{label:L("Arpeggio","Arpejo"),fn:()=>chord(notes,start(),2.6,0.3,tim)},{label:L("Bass, then chord","Baixo, depois acorde"),fn:()=>bassFirst(start(),notes)}],
     choices:set.map(k=>({id:k,label:CH[k][0],sub:formula(k)})), answer:t,
-    review(p){ const voiced=chordNotes(rn,v.tt), stack=v.n.slice(1).map((m,i)=>{ const d=m-v.n[i]; return IV[d]?IV[d][0]:d+" semitones"; }).join(" + ");
-     const lines=[["Answer",`${c[0]} on ${rn}: ${chordNotes(rn,c[1]).join(" ")} (${formula(t)})`],
-                  ["Voicing",`${INV[inv]}${open?", open (spread) voicing":""}, ${voiced[0]} in the bass, played on ${TIM_NAME[tim]}. Low to high: ${voiced.join(" ")}, stacked ${stack}`],
-                  ["Sound",c[2]]];
+    review(p){ const voiced=chordNotes(rn,v.tt), stack=v.n.slice(1).map((m,i)=>{ const d=m-v.n[i]; return IV[d]?IV[d][0]:nSemi(d); }).join(" + ");
+     const lines=[[T_ANS,`${on(t)}: ${chordNotes(rn,c[1]).join(" ")} (${formula(t)})`],
+                  [L("Voicing","Disposição"),L(`${INV[inv]}${open?", open (spread) voicing":""}, ${voiced[0]} in the bass, played on ${TIM_NAME[tim]}. Low to high: ${voiced.join(" ")}, stacked ${stack}`,
+                    `${cap1(INV[inv])}${open?", disposição aberta":""}, ${voiced[0]} no baixo, tocado no ${TIM_NAME[tim]}. Do grave ao agudo: ${voiced.join(" ")}, empilhado em ${stack}`)],
+                  [L("Sound","Som"),c[2]]];
      const sounds=[];
      if(p!==t){ const y=voice(p);
-       lines.splice(1,0,["You chose",`${CH[p][0]} on ${rn}: ${chordNotes(rn,CH[p][1]).join(" ")} (${formula(p)})`]);
-       lines.push(["The difference",chordDiff(t,p,rn)],["Yours sounds",CH[p][2]]);
-       sounds.push({label:"Correct → yours",fn:()=>{const s0=start(); chord(notes,s0,2.2,0,tim); chord(y.n,s0+2.5,2.2,0,tim); sched(c[0],s0); sched(CH[p][0],s0+2.5); sched("",s0+4.7);}},
-                   {label:"Yours",fn:()=>chord(y.n,start(),2.4,0,tim)}); }
+       lines.splice(1,0,[T_YOU,`${on(p)}: ${chordNotes(rn,CH[p][1]).join(" ")} (${formula(p)})`]);
+       lines.push([T_DIFF,chordDiff(t,p,rn)],[L("Yours sounds","A sua soa"),CH[p][2]]);
+       sounds.push({label:T_CY,fn:()=>{const s0=start(); chord(notes,s0,2.2,0,tim); chord(y.n,s0+2.5,2.2,0,tim); sched(c[0],s0); sched(CH[p][0],s0+2.5); sched("",s0+4.7);}},
+                   {label:T_YOURS,fn:()=>chord(y.n,start(),2.4,0,tim)}); }
      return {lines,sounds}; },
-    explain:`${c[0]} (${formula(t)}) on ${rn}, ${INV[inv]}${open?", open voicing":""}.`};
+    explain:L(`${c[0]} (${formula(t)}) on ${rn}, ${INV[inv]}${open?", open voicing":""}.`,`${c[0]} (${formula(t)}), fundamental ${rn}, ${INV[inv]}${open?", disposição aberta":""}.`)};
   }},
- freq:{name:"Frequency bands",desc:"Find the boosted or cut octave",
-  tip:"Toggle EQ in and Bypass a few times. First decide low, middle or high, then pick the word that fits the change: rumble, body, mud, box, honk, bite, edge, sizzle or air. The frequency map lists them.",
-  gen(r,L){ const cfg=FREQ_CFG[L-1], f=pick(r,cfg.bands), sign=cfg.pm&&r()<0.5?-1:1;
+ freq:{name:L("Frequency bands","Bandas de frequência"),desc:L("Find the boosted or cut octave","Ache a oitava com boost ou corte"),
+  tip:L("Toggle EQ in and Bypass a few times. First decide low, middle or high, then pick the word that fits the change: rumble, body, mud, box, honk, bite, edge, sizzle or air. The frequency map lists them.",
+    "Alterne entre EQ ligado e Bypass algumas vezes. Primeiro decida grave, médio ou agudo, depois escolha a palavra que combina com a mudança: ronco, corpo, embolado, oco, anasalado, presença, estridente, sibilância ou ar. O mapa de frequências lista todas."),
+  gen(r,lv){ const cfg=FREQ_CFG[lv-1], f=pick(r,cfg.bands), sign=cfg.pm&&r()<0.5?-1:1;
    const src=S.freqSrc==="auto"?cfg.src:S.freqSrc, g=cfg.g*sign;
    const q={f,g,src};
    const choices=cfg.pm? cfg.bands.flatMap(b=>[{id:"+"+b,label:fmtF(b),sub:"",row:"+"},{id:"-"+b,label:fmtF(b),sub:"",row:"-"}])
                        : cfg.bands.map(b=>({id:String(b),label:fmtF(b),sub:BAND_DESC[b]}));
-   return {prompt:cfg.pm?`A ${cfg.g} dB bell (≈1 octave) is boosting or cutting one band. Which, and where?`:`A ${cfg.g} dB bell boost (≈1 octave) is on one band. Which one?`,
+   return {prompt:cfg.pm?L(`A ${cfg.g} dB bell (≈1 octave) is boosting or cutting one band. Which, and where?`,`Um EQ em sino de ${cfg.g} dB (cerca de 1 oitava de largura) está dando boost ou corte em uma das bandas. Qual banda, e é boost ou corte?`)
+                        :L(`A ${cfg.g} dB bell boost (≈1 octave) is on one band. Which one?`,`Um boost de ${cfg.g} dB em sino (cerca de 1 oitava de largura) está em uma das bandas. Qual?`),
     layout:cfg.pm?"freqpm":"freq", bands:cfg.bands, gdb:cfg.g,
-    sounds:[{id:"in",label:"EQ in",fn:()=>eqPlay(q,true)},{id:"out",label:"Bypass",fn:()=>eqPlay(q,false)},{id:"stop",label:"Stop",fn:stopAll}],
+    sounds:[{id:"in",label:L("EQ in","EQ ligado"),fn:()=>eqPlay(q,true)},{id:"out",label:"Bypass",fn:()=>eqPlay(q,false)},{id:"stop",label:L("Stop","Parar"),fn:stopAll}],
     choices, answer:cfg.pm?(sign>0?"+":"-")+f:String(f),
-    review(p){ const ps=p[0]==="-"?-1:1, pf=+String(p).replace(/^[+-]/,""), sg=v=>v>0?"+":"−";
-     const lines=[["Answer",`${sg(sign)}${cfg.g} dB at ${fmtF(f)} Hz: ${BAND_DESC[f].toLowerCase()}. ${BAND_TIP[f]}`]];
-     const sounds=[{label:"Hear it again",fn:()=>lsFreqDemo(f,g,src,start())}];
-     if(p!==this.answer){ const oct=Math.round(Math.log2(pf/f)), why=[];
-       if(pf!==f) why.push(`${Math.abs(oct)} octave${Math.abs(oct)>1?"s":""} too ${oct>0?"high":"low"}`);
-       if(cfg.pm && ps!==sign) why.push(pf===f?(sign>0?"the right band, but it was a boost, not a cut":"the right band, but it was a cut, not a boost"):(sign>0?"and it was a boost, not a cut":"and it was a cut, not a boost"));
-       lines.push(["You chose",`${cfg.pm?sg(ps):""}${fmtF(pf)} Hz, ${BAND_DESC[pf].toLowerCase()}: ${why.join(" ")}. ${BAND_TIP[pf]}`]);
-       sounds.push({label:"Yours",fn:()=>lsFreqDemo(pf,cfg.g*ps,src,start())}); }
+    review(p){ const ps=p[0]==="-"?-1:1, pf=+String(p).replace(/^[+-]/,""), sg=v=>v>0?"+":"−", at=L(" at "," em ");
+     const lines=[[T_ANS,`${sg(sign)}${cfg.g} dB${at}${fmtHz(f)}: ${BAND_DESC[f].toLowerCase()}. ${BAND_TIP[f]}`]];
+     const sounds=[{label:T_AGAIN,fn:()=>lsFreqDemo(f,g,src,start())}];
+     if(p!==this.answer){ const oct=Math.round(Math.log2(pf/f)), why=[], no=Math.abs(oct);
+       if(pf!==f) why.push(L(`${no} octave${no>1?"s":""} too ${oct>0?"high":"low"}`,`${no} oitava${no>1?"s":""} ${oct>0?"acima":"abaixo"} da certa`));
+       if(cfg.pm && ps!==sign) why.push(pf===f?(sign>0?L("the right band, but it was a boost, not a cut","a banda certa, mas era boost, não corte"):L("the right band, but it was a cut, not a boost","a banda certa, mas era corte, não boost"))
+                                              :(sign>0?L("and it was a boost, not a cut","e era boost, não corte"):L("and it was a cut, not a boost","e era corte, não boost")));
+       lines.push([T_YOU,`${cfg.pm?sg(ps):""}${fmtHz(pf)}, ${BAND_DESC[pf].toLowerCase()}: ${why.join(" ")}. ${BAND_TIP[pf]}`]);
+       sounds.push({label:T_YOURS,fn:()=>lsFreqDemo(pf,cfg.g*ps,src,start())}); }
      return {lines,sounds}; },
-    explain:`${sign>0?"+":"−"}${cfg.g} dB at ${fmtF(f)} Hz: ${BAND_DESC[f].toLowerCase()}. ${BAND_TIP[f]}`};
+    explain:`${sign>0?"+":"−"}${cfg.g} dB${L(" at "," em ")}${fmtHz(f)}: ${BAND_DESC[f].toLowerCase()}. ${BAND_TIP[f]}`};
   }},
- camelot:{name:"Harmonic mixing",desc:"Camelot moves: 7A→8A, 7A→6A, 7A→7B, diagonals, boosts",
-  tip:"Camelot wheel: the numbers step by 5ths, A is minor, B is major. Lock onto Loop A's home chord, then press Blend: compatible keys melt together, clashes rub. From level 3 the loops play different parts (pads, stabs, arps, hooks), like two real tracks, so listen to the notes and ignore the sound.",
-  gen(r,L){ const cfg=CAM_LV[L-1], k1=cam(1+Math.floor(r()*12),r()<0.5?"A":"B"), mv=pick(r,cfg.moves);
+ camelot:{name:L("Harmonic mixing","Mixagem harmônica"),desc:L("Camelot moves: 7A→8A, 7A→6A, 7A→7B, diagonals, boosts","Movimentos de Camelot: 7A→8A, 7A→6A, 7A→7B, diagonais, boosts"),
+  tip:L("Camelot wheel: the numbers step by 5ths, A is minor, B is major. Lock onto Loop A's home chord, then press Blend: compatible keys melt together, clashes rub. From level 3 the loops play different parts (pads, stabs, arps, hooks), like two real tracks, so listen to the notes and ignore the sound.",
+    "Roda de Camelot: os números andam de quinta em quinta, A é menor, B é maior. Fixe o ouvido no acorde de casa do Loop A e toque Transição: tonalidades compatíveis se fundem, as que dão choque brigam. A partir do nível 3 os loops tocam partes diferentes (pads, stabs, arpejos, hooks), como duas faixas de verdade, então ouça as notas e ignore o timbre."),
+  gen(r,lv){ const cfg=CAM_LV[lv-1], k1=cam(1+Math.floor(r()*12),r()<0.5?"A":"B"), mv=pick(r,cfg.moves);
    /* each loop is its own track: own progression, own idea (from level 2 the two loops never share an idea) */
-   const ideas=Object.keys(CAM_IDEAS), ideaA=pick(r,ideas), ideaB=L>=3?pick(r,ideas.filter(x=>x!==ideaA)):ideaA;
+   const ideas=Object.keys(CAM_IDEAS), ideaA=pick(r,ideas), ideaB=lv>=3?pick(r,ideas.filter(x=>x!==ideaA)):ideaA;
    const mkSpec=idea=>({pi:{A:Math.floor(r()*CAM_PROG.A.length),B:Math.floor(r()*CAM_PROG.B.length)},idea,hook:Math.floor(r()*CAM_HOOKS.length)});
    const SA=mkSpec(ideaA), SB=mkSpec(ideaB);
-   const desc=(k,sp)=>`${CAM_IDEAS[sp.idea].toLowerCase()} over ${camProgName(k.l,sp.pi[k.l])}`;
-   const cdn=pick(r,[3,4,5,6,8,9]), csw=L>=3&&r()<0.3, clashK=cam(k1.n+cdn,csw?flipL(k1.l):k1.l);
+   const desc=(k,sp)=>`${CAM_IDEAS[sp.idea].toLowerCase()}${L(" over "," sobre ")}${camProgName(k.l,sp.pi[k.l])}`;
+   const cdn=pick(r,[3,4,5,6,8,9]), csw=lv>=3&&r()<0.3, clashK=cam(k1.n+cdn,csw?flipL(k1.l):k1.l);
    const keyOfMove=m=>m==="clash"?clashK:MV[m].to(k1), k2=keyOfMove(mv);
-   const sd=cdn>6?cdn-12:cdn, clashTxt=(cdn===6?"6 steps, straight across the wheel":(sd>0?"+":"−")+Math.abs(sd)+" steps")+(csw?", A↔B":"");
-   const mvLab=m=>m==="clash"?`Clash (${clashTxt})`:MV[m].label;
+   const sd=cdn>6?cdn-12:cdn, clashTxt=(cdn===6?L("6 steps, straight across the wheel","6 passos, do outro lado da roda"):(sd>0?"+":"−")+Math.abs(sd)+L(" steps"," passos"))+(csw?", A↔B":"");
+   const mvLab=m=>m==="clash"?`${MV.clash.label} (${clashTxt})`:MV[m].label;
    const c1=camCode(k1), c2=camCode(k2);
    const loop=(t,k,sp,g)=>camLoop(t,k,sp,g);
    /* pair: first loop then second (correct → yours plays Loop B's material twice, so only the key differs); blend: Loop A's material under Loop B's */
    const pair=(ka,kb,la,lb,sa)=>{ const t=start(), t2=t+CAM_LEN+0.25; loop(t,ka,sa||SB); loop(t2,kb,SB); sched(la,t); sched(lb,t2); sched("",t2+CAM_LEN); };
    const blend=(ka,kb,lb)=>{ const t=start(), tb=t+2*CAM_CH, ga=loop(t,ka,SA,1), gb=loop(tb,kb,SB,0.75);
      ga.gain.setValueAtTime(0.75,tb); gb.gain.setValueAtTime(1,t+CAM_LEN);
-     sched("Loop A",t); sched("Blend: A + "+(lb||"B"),tb); sched(lb||"Loop B",t+CAM_LEN); sched("",tb+CAM_LEN); };
-   const uniq=[...new Set(cfg.moves)];
+     sched("Loop A",t); sched(L("Blend: A + ","Transição: A + ")+(lb||"B"),tb); sched(lb||"Loop B",t+CAM_LEN); sched("",tb+CAM_LEN); };
+   const uniq=[...new Set(cfg.moves)], COMPAT=L("Compatible","Compatível");
    let choices, answer;
-   if(cfg.q==="compat"){ choices=[{id:"ok",label:"Compatible",sub:"blends"},{id:"clash",label:"Clash",sub:"rubs"}]; answer=MV[mv].ok?"ok":"clash"; }
+   if(cfg.q==="compat"){ choices=[{id:"ok",label:COMPAT,sub:L("blends","encaixa")},{id:"clash",label:MV.clash.label,sub:L("rubs","briga")}]; answer=MV[mv].ok?"ok":"clash"; }
    else if(cfg.q==="move"){ choices=uniq.map(m=>({id:m,label:MV[m].label,sub:MV[m].sub})); answer=mv; }
    else { choices=uniq.map(m=>({m,k:keyOfMove(m)})).sort((a,b)=>a.k.n-b.k.n||(a.k.l<b.k.l?-1:1))
-            .map(({m,k})=>({id:camCode(k),label:camCode(k),sub:camShort(k),bd:m==="clash"?"Clash":MV[m].label,m,k})); answer=c2; }
+            .map(({m,k})=>({id:camCode(k),label:camCode(k),sub:camShort(k),bd:MV[m].label,m,k})); answer=c2; }
    const nm1=`${c1} (${camName(k1)})`;
-   const prompt=cfg.q==="compat"?`Loop A is in ${nm1}. Mix Loop B in: compatible or clash?`
-               :cfg.q==="move"?`Loop A is in ${nm1}. Which Camelot move takes it to Loop B?`
-               :`Loop A is in ${nm1}. Which Camelot key is Loop B in?`;
-   const why=m=>{ const sh=camShared(k1,keyOfMove(m)).n; return {
+   const prompt=cfg.q==="compat"?L(`Loop A is in ${nm1}. Mix Loop B in: compatible or clash?`,`O Loop A está em ${nm1}. Mixe o Loop B: compatível ou choque?`)
+               :cfg.q==="move"?L(`Loop A is in ${nm1}. Which Camelot move takes it to Loop B?`,`O Loop A está em ${nm1}. Qual movimento de Camelot leva ao Loop B?`)
+               :L(`Loop A is in ${nm1}. Which Camelot key is Loop B in?`,`O Loop A está em ${nm1}. Qual é o código Camelot do Loop B?`);
+   const why=m=>{ const sh=camShared(k1,keyOfMove(m)).n; return L({
      same:"Same seven notes, same home note. The safest blend there is: layer the two tracks as long as you like; only the groove and sound change.",
      up1:"One step clockwise is up a 5th, toward the dominant. Six of seven notes are shared and the odd one out moves up a half step, so the blend is smooth and the new key feels like a gentle lift. The bread-and-butter DJ move.",
      down1:"One step anticlockwise is down a 5th, toward the subdominant. Six of seven notes are shared and the odd one out drops a half step, so the blend is smooth and the mood settles.",
@@ -961,196 +1005,265 @@ const M={
                     :"Diagonal: −1 and into minor, i.e. the relative minor of the −1 key. Six of seven notes are shared, so it still blends while the mood darkens and settles.",
      boost2:"+2 on the wheel lifts the key a whole step. Only five notes are shared, so keep the overlap short and swap on a phrase; the rise in pitch reads as a jolt of energy.",
      boost7:`+7 on the wheel is a semitone up, the classic 'truck-driver' key change. Only ${sh} notes are shared, so don't layer: cut on the downbeat or out of a breakdown, and the jump reads as a lift.`,
-     clash:`${cdn===6?"Straight across the wheel":(sd>0?"+":"−")+Math.abs(sd)+" steps round the wheel"}${csw?" plus a mode switch":""}: only ${sh} of 7 notes shared, so the out-of-key notes rub in the blend. Avoid long overlaps: cut on a drop, ride a drums-only section, or walk round the wheel in compatible moves.`}[m]; };
+     clash:`${cdn===6?"Straight across the wheel":(sd>0?"+":"−")+Math.abs(sd)+" steps round the wheel"}${csw?" plus a mode switch":""}: only ${sh} of 7 notes shared, so the out-of-key notes rub in the blend. Avoid long overlaps: cut on a drop, ride a drums-only section, or walk round the wheel in compatible moves.`},{
+     same:"As mesmas sete notas, a mesma nota de casa. É a transição mais segura que existe: sobreponha as duas faixas o quanto quiser; só o groove e o timbre mudam.",
+     up1:"Um passo no sentido horário é uma quinta acima, rumo à dominante. Seis das sete notas são comuns e a que sobra sobe um semitom, então a transição é suave e o tom novo soa como uma subida leve. É o movimento básico de todo DJ.",
+     down1:"Um passo no sentido anti-horário é uma quinta abaixo, rumo à subdominante. Seis das sete notas são comuns e a que sobra desce um semitom, então a transição é suave e o clima assenta.",
+     rel:"Mesmo número, outra letra: o relativo maior ou menor. As notas são as mesmas, com outra nota de casa, então nada briga enquanto o clima vira: A→B clareia, B→A escurece.",
+     diag:k1.l==="A"?"Diagonal: +1 e troca para o maior, ou seja, o relativo maior do tom +1. Seis das sete notas são comuns, então ainda encaixa, e você ganha uma subida e um clima mais claro num movimento só."
+                    :"Diagonal: −1 e troca para o menor, ou seja, o relativo menor do tom −1. Seis das sete notas são comuns, então ainda encaixa enquanto o clima escurece e assenta.",
+     boost2:"+2 na roda sobe a tonalidade um tom (2 semitons). Só cinco notas são comuns, então faça uma sobreposição curta e troque no início de uma frase; a subida soa como um tranco de energia.",
+     boost7:`+7 na roda sobe a tonalidade um semitom, como a clássica modulação do último refrão. Só ${sh} notas são comuns, então não sobreponha: corte no tempo forte ou na saída de um breakdown, e o salto soa como uma subida.`,
+     clash:`${cdn===6?"Do outro lado da roda":(sd>0?"+":"−")+Math.abs(sd)+" passos na roda"}${csw?" mais uma troca de modo":""}: só ${sh} de 7 notas em comum, então as notas fora do tom brigam na transição. Evite sobreposições longas: corte num drop, use um trecho só de bateria ou dê a volta na roda com movimentos compatíveis.`})[m]; };
+   const shTxt=n=>n===7?L("all 7 notes","as 7 notas"):L(n+" of 7 notes",n+" de 7 notas");
    return {prompt,choices,answer,
-    sounds:[{label:"A → B",fn:()=>pair(k1,k2,"Loop A","Loop B",SA)},{label:"Blend",fn:()=>blend(k1,k2)},
+    sounds:[{label:"A → B",fn:()=>pair(k1,k2,"Loop A","Loop B",SA)},{label:L("Blend","Transição"),fn:()=>blend(k1,k2)},
             {label:"Loop A",fn:()=>loop(start(),k1,SA)},{label:"Loop B",fn:()=>loop(start(),k2,SB)}],
     review(p){
-     const lines=[["Answer",cfg.q==="compat"?`${MV[mv].ok?"Compatible: "+MV[mv].label:"Clash: "+clashTxt}, ${c1} → ${c2}`
-                           :cfg.q==="move"?`${mvLab(mv)}: ${c1} → ${c2}`:`${c2} · ${camName(k2)}, ${mvLab(mv)} from ${c1}`],
+     const lines=[[T_ANS,cfg.q==="compat"?`${MV[mv].ok?COMPAT+": "+MV[mv].label:MV.clash.label+": "+clashTxt}, ${c1} → ${c2}`
+                           :cfg.q==="move"?`${mvLab(mv)}: ${c1} → ${c2}`:`${c2} · ${camName(k2)}, ${mvLab(mv)}${L(" from "," a partir de ")}${c1}`],
                   ["Loop A",`${c1} · ${camName(k1)}: ${camScale(k1).join(" ")}. ${desc(k1,SA)[0].toUpperCase()+desc(k1,SA).slice(1)}`],
                   ["Loop B",`${c2} · ${camName(k2)}: ${camScale(k2).join(" ")}. ${desc(k2,SB)[0].toUpperCase()+desc(k2,SB).slice(1)}`],
-                  ["Relationship",camRel(k1,k2)],
-                  [MV[mv].ok?"Why it works":"Why it clashes",why(mv)]];
-     const sounds=[{label:"Hear the blend",fn:()=>blend(k1,k2)}];
+                  [L("Relationship","Relação"),camRel(k1,k2)],
+                  [MV[mv].ok?L("Why it works","Por que funciona"):L("Why it clashes","Por que briga"),why(mv)]];
+     const sounds=[{label:L("Hear the blend","Ouvir a transição"),fn:()=>blend(k1,k2)}];
      if(p!==answer){
        const ym=cfg.q==="compat"?(p==="ok"?"up1":"clash"):cfg.q==="move"?p:(choices.find(c=>c.id===p)||{}).m;
        const ky=keyOfMove(ym), cy=camCode(ky), shy=camShared(k1,ky).n;
-       lines.splice(1,0,["You chose",cfg.q==="compat"
-         ?`${p==="ok"?"Compatible":"Clash"}. Compare a move that ${p==="ok"?"does blend":"really clashes"}: ${c1} → ${cy} (${camName(ky)}), ${mvLab(ym)}, ${shy===7?"all 7 notes":shy+" of 7 notes"} shared.`
-         :`${mvLab(ym)}: ${c1} → ${cy} (${camName(ky)}), ${shy===7?"all 7 notes":shy+" of 7 notes"} shared with Loop A.`]);
-       sounds.push({label:"Correct → yours",fn:()=>pair(k2,ky,c2+" (correct)",cy+" (yours)")},
-                   {label:"Blend into yours",fn:()=>blend(k1,ky,cy)}); }
+       lines.splice(1,0,[T_YOU,cfg.q==="compat"
+         ?L(`${p==="ok"?COMPAT:MV.clash.label}. Compare a move that ${p==="ok"?"does blend":"really clashes"}: ${c1} → ${cy} (${camName(ky)}), ${mvLab(ym)}, ${shTxt(shy)} shared.`,
+            `${p==="ok"?COMPAT:MV.clash.label}. Compare com um movimento que ${p==="ok"?"encaixa de verdade":"briga de verdade"}: ${c1} → ${cy} (${camName(ky)}), ${mvLab(ym)}, ${shTxt(shy)} em comum.`)
+         :L(`${mvLab(ym)}: ${c1} → ${cy} (${camName(ky)}), ${shTxt(shy)} shared with Loop A.`,`${mvLab(ym)}: ${c1} → ${cy} (${camName(ky)}), ${shTxt(shy)} em comum com o Loop A.`)]);
+       sounds.push({label:T_CY,fn:()=>pair(k2,ky,c2+L(" (correct)"," (certa)"),cy+L(" (yours)"," (a sua)"))},
+                   {label:L("Blend into yours","Transição para a sua"),fn:()=>blend(k1,ky,cy)}); }
      return {lines,sounds}; },
     wheel:{from:c1,to:c2}, explain:`${c1} → ${c2}: ${mvLab(mv)}.`};
   }},
- level:{name:"Level matching",desc:"Which is louder, down to 0.5 dB",studio:true,
-  tip:"Louder almost always sounds better, which is why every A/B in mixing must be level matched. Pick one element, like the hats or the kick, and compare it on A and B. Play A → B more than once before you answer.",
-  gen(r,L){ const d=DIFFS[L-1], loud=r()<0.5?"A":"B", off=pick(r,[0,1,2]), ga=loud==="A"?dbLin(d):1, gb=loud==="B"?dbLin(d):1, base=0.7;
+ level:{name:L("Level matching","Ajuste de nível"),desc:L("Which is louder, down to 0.5 dB","Qual está mais alto, até 0,5 dB"),studio:true,
+  tip:L("Louder almost always sounds better, which is why every A/B in mixing must be level matched. Pick one element, like the hats or the kick, and compare it on A and B. Play A → B more than once before you answer.",
+    "Mais alto quase sempre soa melhor, por isso todo A/B na mixagem precisa ter o nível igualado. Escolha um elemento, como o chimbal ou o kick, e compare em A e B. Toque A → B mais de uma vez antes de responder."),
+  gen(r,lv){ const d=DIFFS[lv-1], loud=r()<0.5?"A":"B", off=pick(r,[0,1,2]), ga=loud==="A"?dbLin(d):1, gb=loud==="B"?dbLin(d):1, base=0.7;
    const pa=t=>playBuf(assets.groove,t,off,1.8,base*ga), pb=t=>playBuf(assets.groove,t,off,1.8,base*gb);
-   return {prompt:"The same clip, twice. Which one is louder?",
+   return {prompt:L("The same clip, twice. Which one is louder?","O mesmo trecho, duas vezes. Qual está mais alto?"),
     sounds:[{label:"A → B",fn:()=>{const t=start(); pa(t); pb(t+2.1); sched("A",t); sched("B",t+2.1); sched("",t+3.9);}},{label:"A",fn:()=>pa(start())},{label:"B",fn:()=>pb(start())}],
-    choices:[{id:"A",label:"A",sub:"louder"},{id:"B",label:"B",sub:"louder"}], answer:loud, explain:`${loud} was ${d} dB louder. The louder play also sounds closer, with a little more low end and top end.`};
+    choices:[{id:"A",label:"A",sub:L("louder","mais alto")},{id:"B",label:"B",sub:L("louder","mais alto")}], answer:loud,
+    explain:L(`${loud} was ${d} dB louder. The louder play also sounds closer, with a little more low end and top end.`,`${loud} estava ${nf(d)} dB mais alto. A versão mais alta também soa mais perto, com um pouco mais de grave e de agudo.`)};
   }},
- stereo:{name:"Stereo position",desc:"Place a source on the pan axis",studio:true,
-  tip:"Headphones on, both sides. Anchor on the three references (L100, Centre, R100), then place the phrase between them: find the side first, then how far.",
-  gen(r,L){ const set=PANS[L-1], p=pick(r,set), b=62+Math.floor(r()*10), tim=pick(r,["pluck","keys"]);
+ stereo:{name:L("Stereo position","Posição estéreo"),desc:L("Place a source on the pan axis","Diga onde o som está no panorama"),studio:true,
+  tip:L("Headphones on, both sides. Anchor on the three references (L100, Centre, R100), then place the phrase between them: find the side first, then how far.",
+    "Fones nos dois ouvidos. Use as três referências como âncora (L100, centro, R100) e situe a frase entre elas: primeiro o lado, depois o quanto."),
+  gen(r,lv){ const set=PANS[lv-1], p=pick(r,set), b=62+Math.floor(r()*10), tim=pick(r,["pluck","keys"]);
    const fig=pick(r,[[0,4,7,12],[0,3,7,10],[12,7,4,0],[0,7,4,9],[0,5,7,12]]).map(x=>b+x);
    const phrase=(t,pan)=>stereoPhrase(t,pan,fig,tim);
-   return {prompt:"Where is the phrase panned? Compare it with the L, C and R references.",
-    sounds:[{label:"Play",fn:()=>phrase(start(),p)},{label:"L100 ref",fn:()=>phrase(start(),-1)},{label:"Centre ref",fn:()=>phrase(start(),0)},{label:"R100 ref",fn:()=>phrase(start(),1)}],
-    choices:set.map(x=>({id:String(x),label:panLabel(x),sub:""})), answer:String(p), explain:`Panned ${panLabel(p)}.`};
+   return {prompt:L("Where is the phrase panned? Compare it with the L, C and R references.","Onde a frase está no pan? Compare com as referências L (esquerda), C (centro) e R (direita)."),
+    sounds:[{label:L("Play","Tocar"),fn:()=>phrase(start(),p)},{label:L("L100 ref","Ref. L100"),fn:()=>phrase(start(),-1)},{label:L("Centre ref","Ref. centro"),fn:()=>phrase(start(),0)},{label:L("R100 ref","Ref. R100"),fn:()=>phrase(start(),1)}],
+    choices:set.map(x=>({id:String(x),label:panLabel(x),sub:""})), answer:String(p), explain:L(`Panned ${panLabel(p)}.`,`Pan em ${panLabel(p)}.`)};
   }},
- dynamics:{name:"Compression",desc:"Spot the compressed clip, loudness matched",studio:true,
-  tip:"Both clips have the same average loudness (RMS), so loudness is no clue. Listen to the kick and snare attack: compression softens the hits and brings up the sound between them.",
-  gen(r,L){ const comp=r()<0.5?"A":"B", cb=assets.comp[L], dry=assets.groove;
+ dynamics:{name:L("Compression","Compressão"),desc:L("Spot the compressed clip, loudness matched","Ache o trecho comprimido, com loudness igualado"),studio:true,
+  tip:L("Both clips have the same average loudness (RMS), so loudness is no clue. Listen to the kick and snare attack: compression softens the hits and brings up the sound between them.",
+    "Os dois trechos têm o mesmo loudness médio (RMS), então o volume não dá pista. Ouça o ataque do kick e da caixa: a compressão amacia os golpes e traz para frente o som entre eles."),
+  gen(r,lv){ const comp=r()<0.5?"A":"B", cb=assets.comp[lv], dry=assets.groove;
    const pa=t=>playBuf(comp==="A"?cb:dry,t,0,4,0.9), pb=t=>playBuf(comp==="B"?cb:dry,t,0,4,0.9);
-   return {prompt:"One clip is compressed and loudness matched. Which one?",
+   return {prompt:L("One clip is compressed and loudness matched. Which one?","Um dos trechos está comprimido, com loudness igualado. Qual?"),
     sounds:[{label:"A → B",fn:()=>{const t=start(); pa(t); pb(t+4.3); sched("A",t); sched("B",t+4.3); sched("",t+8.3);}},{label:"A",fn:()=>pa(start())},{label:"B",fn:()=>pb(start())}],
-    choices:[{id:"A",label:"A",sub:"compressed"},{id:"B",label:"B",sub:"compressed"}], answer:comp,
-    explain:`${comp} was compressed (${RATIOS[L-1]}:1, threshold −30 dB, 2 ms attack): softer hits and a fuller sound between them.`};
+    choices:[{id:"A",label:"A",sub:L("compressed","comprimido")},{id:"B",label:"B",sub:L("compressed","comprimido")}], answer:comp,
+    explain:L(`${comp} was compressed (${RATIOS[lv-1]}:1, threshold −30 dB, 2 ms attack): softer hits and a fuller sound between them.`,`${comp} estava comprimido (${RATIOS[lv-1]}:1, threshold −30 dB, attack de 2 ms): golpes mais macios e um som mais cheio entre eles.`)};
   }},
- saturation:{name:"Saturation",desc:"Hear harmonic drive, loudness matched",studio:true,
-  tip:"Saturation rounds the peaks and adds upper harmonics. It sounds thicker and slightly closer. Focus on the bass and the hats.",
-  gen(r,L){ const sat=r()<0.5?"A":"B", sb=assets.sat[L], dry=assets.groove;
+ saturation:{name:L("Saturation","Saturação"),desc:L("Hear harmonic drive, loudness matched","Ache o trecho saturado, com loudness igualado"),studio:true,
+  tip:L("Saturation rounds the peaks and adds upper harmonics. It sounds thicker and slightly closer. Focus on the bass and the hats.",
+    "A saturação arredonda os picos e acrescenta harmônicos agudos. Soa mais encorpado e um pouco mais perto. Preste atenção no baixo e no chimbal."),
+  gen(r,lv){ const sat=r()<0.5?"A":"B", sb=assets.sat[lv], dry=assets.groove;
    const pa=t=>playBuf(sat==="A"?sb:dry,t,0,4,0.9), pb=t=>playBuf(sat==="B"?sb:dry,t,0,4,0.9);
-   return {prompt:"One clip runs through a soft-clip saturator. Which one?",
+   return {prompt:L("One clip runs through a soft-clip saturator. Which one?","Um dos trechos passa por um saturador soft-clip. Qual?"),
     sounds:[{label:"A → B",fn:()=>{const t=start(); pa(t); pb(t+4.3); sched("A",t); sched("B",t+4.3); sched("",t+8.3);}},{label:"A",fn:()=>pa(start())},{label:"B",fn:()=>pb(start())}],
-    choices:[{id:"A",label:"A",sub:"saturated"},{id:"B",label:"B",sub:"saturated"}], answer:sat,
-    explain:`${sat} was saturated (soft-clip drive ×${DRIVES[L-1]}), matched in loudness: fuzz on the bass and rounder peaks.`};
+    choices:[{id:"A",label:"A",sub:L("saturated","saturado")},{id:"B",label:"B",sub:L("saturated","saturado")}], answer:sat,
+    explain:L(`${sat} was saturated (soft-clip drive ×${DRIVES[lv-1]}), matched in loudness: fuzz on the bass and rounder peaks.`,`${sat} estava saturado (drive soft-clip ×${nf(DRIVES[lv-1])}), com loudness igualado: fuzz no baixo e picos mais redondos.`)};
   }},
- tuning:{name:"Fine tuning",desc:"Higher or lower, down to 5 cents",studio:true,
-  tip:"Hum the first note quietly, then hear whether the second sits above or below your hum. Use Slow if the notes go by too fast. Ignore loudness and tone; only the pitch moves.",
-  gen(r,L){ const c=CENTS[L-1], dir=r()<0.5?1:-1, f=196*Math.pow(2,r()*1.2), f2=f*Math.pow(2,dir*c/1200);
-   return {prompt:"Is the second note higher or lower than the first?",
-    sounds:[{label:"Play",fn:()=>{const t=start(); note(f,t,1.1,0.3); note(f2,t+1.3,1.2,0.3);}},{label:"Slow",fn:()=>{const t=start(); note(f,t,1.8,0.3); note(f2,t+2.2,1.8,0.3);}}],
-    choices:[{id:"1",label:"Higher",sub:"2nd note"},{id:"-1",label:"Lower",sub:"2nd note"}], answer:String(dir),
-    explain:`${dir>0?"Higher":"Lower"} by ${c} cents (${f.toFixed(1)} → ${f2.toFixed(1)} Hz).`};
+ tuning:{name:L("Fine tuning","Afinação fina"),desc:L("Higher or lower, down to 5 cents","Mais aguda ou mais grave, até 5 cents"),studio:true,
+  tip:L("Hum the first note quietly, then hear whether the second sits above or below your hum. Use Slow if the notes go by too fast. Ignore loudness and tone; only the pitch moves.",
+    "Cantarole a primeira nota baixinho e ouça se a segunda fica acima ou abaixo do seu cantarolar. Use Devagar se as notas passarem rápido demais. Ignore volume e timbre; só a altura muda."),
+  gen(r,lv){ const c=CENTS[lv-1], dir=r()<0.5?1:-1, f=196*Math.pow(2,r()*1.2), f2=f*Math.pow(2,dir*c/1200);
+   return {prompt:L("Is the second note higher or lower than the first?","A segunda nota é mais aguda ou mais grave que a primeira?"),
+    sounds:[{label:L("Play","Tocar"),fn:()=>{const t=start(); note(f,t,1.1,0.3); note(f2,t+1.3,1.2,0.3);}},{label:L("Slow","Devagar"),fn:()=>{const t=start(); note(f,t,1.8,0.3); note(f2,t+2.2,1.8,0.3);}}],
+    choices:[{id:"1",label:L("Higher","Mais aguda"),sub:L("2nd note","2ª nota")},{id:"-1",label:L("Lower","Mais grave"),sub:L("2nd note","2ª nota")}], answer:String(dir),
+    explain:L(`${dir>0?"Higher":"Lower"} by ${c} cents (${f.toFixed(1)} → ${f2.toFixed(1)} Hz).`,`${dir>0?"Mais aguda":"Mais grave"} em ${c} cents (${nf(f.toFixed(1))} → ${nf(f2.toFixed(1))} Hz).`)};
   }},
- reverb:{name:"Reverb decay",desc:"Estimate RT60 of the space",studio:true,
-  tip:"Listen after the chord stab and after the pluck and count how long the tail rings. At 120 BPM one beat is half a second. Play Dry ref to hear where the sound itself stops.",
-  gen(r,L){ const set=DECAYS[L-1], d=pick(r,set);
+ reverb:{name:L("Reverb decay","Decaimento do reverb"),desc:L("Estimate RT60 of the space","Estime o RT60 do espaço"),studio:true,
+  tip:L("Listen after the chord stab and after the pluck and count how long the tail rings. At 120 BPM one beat is half a second. Play Dry ref to hear where the sound itself stops.",
+    "Depois do stab de acorde e depois do pluck, conte por quanto tempo a cauda continua soando. A 120 BPM, um tempo dura meio segundo. Toque Ref. seca para ouvir onde o próprio som termina."),
+  gen(r,lv){ const set=DECAYS[lv-1], d=pick(r,set);
    const play=(t,dec)=>{ const s=ctx.createBufferSource(); s.buffer=dec?assets.rev[dec]:assets.hit; s.connect(bus); s.start(t); };
-   return {prompt:"How long is the reverb decay (RT60)?",
-    sounds:[{label:"Play",fn:()=>play(start(),d)},{label:"Dry ref",fn:()=>play(start(),0)}],
-    choices:set.map(x=>({id:String(x),label:x===0?"Dry":x+" s",sub:x===0?"no reverb":x<0.7?"room":x<1.6?"hall":"cathedral"})), answer:String(d),
-    explain:d===0?"It was dry: no tail after the stab and the pluck.":`${d} s decay: ${d<0.7?"a small room":d<1.6?"a hall":"a big hall or cathedral"}.`};
+   return {prompt:L("How long is the reverb decay (RT60)?","Qual é o tempo de decaimento do reverb (RT60)?"),
+    sounds:[{label:L("Play","Tocar"),fn:()=>play(start(),d)},{label:L("Dry ref","Ref. seca"),fn:()=>play(start(),0)}],
+    choices:set.map(x=>({id:String(x),label:x===0?L("Dry","Seco"):nf(x)+" s",sub:x===0?L("no reverb","sem reverb"):x<0.7?L("room","sala"):x<1.6?"hall":L("cathedral","catedral")})), answer:String(d),
+    explain:d===0?L("It was dry: no tail after the stab and the pluck.","Estava seco: nenhuma cauda depois do stab e do pluck."):L(`${d} s decay: ${d<0.7?"a small room":d<1.6?"a hall":"a big hall or cathedral"}.`,`Decaimento de ${nf(d)} s: ${d<0.7?"uma sala pequena":d<1.6?"um hall":"um hall grande ou uma catedral"}.`)};
   }},
- mixed:{name:"Studio mix-up",desc:"One of each studio drill, at your levels",studio:true,
-  tip:"Sunday review: every studio drill shuffled at its current level. No level changes today; just see what holds.",
+ mixed:{name:L("Studio mix-up","Revisão de estúdio"),desc:L("One of each studio drill, at your levels","Um de cada treino de estúdio, nos seus níveis"),studio:true,
+  tip:L("Sunday review: every studio drill shuffled at its current level. No level changes today; just see what holds.","Revisão de domingo: todos os treinos de estúdio misturados, cada um no seu nível atual. Hoje nenhum nível muda: é só para ver o que já está firme."),
   gen(r){ const ds=["level","stereo","dynamics","saturation","tuning","reverb"], d=pick(r,ds), q=M[d].gen(r,lvl(d)); q.prompt=M[d].name+": "+q.prompt; q.sub=d; return q; }}
 };
 /* ---------- lessons ----------
    Each skill has a primer (about), a focus for each level (lv), and items(L): that level's answer options as playable
    examples, {id, label, what, play(t) → seconds}. A/B drills (ab) get a before/after demo instead of options.
    The mini-lesson shows before the first block at a new level; the review lesson after a block that misses the level-up mark. */
-const IV_CHAR={1:"The smallest step: a tense rub.",2:"One plain scale step.",3:"Dark and sweet: the bottom of a minor chord.",4:"Bright and sweet: the bottom of a major chord.",
+const IV_CHAR=L({1:"The smallest step: a tense rub.",2:"One plain scale step.",3:"Dark and sweet: the bottom of a minor chord.",4:"Bright and sweet: the bottom of a major chord.",
   5:"Open and rising, like a call; less settled than the 5th.",6:"Unstable and ambiguous, exactly half an octave.",7:"Hollow and strong: the power-chord sound.",8:"A dark, yearning leap.",
   9:"Warm, wide and sweet.",10:"A bluesy, unresolved stretch.",11:"One half step short of the octave: sharp and tense.",12:"The same note, higher.",
-  14:"A major 2nd plus an octave.",15:"A minor 3rd plus an octave.",16:"A major 3rd plus an octave.",17:"A perfect 4th plus an octave.",19:"A perfect 5th plus an octave."};
+  14:"A major 2nd plus an octave.",15:"A minor 3rd plus an octave.",16:"A major 3rd plus an octave.",17:"A perfect 4th plus an octave.",19:"A perfect 5th plus an octave."},
+  {1:"A menor distância: um atrito tenso.",2:"Um grau da escala, sem tensão.",3:"Escura e doce: a base de um acorde menor.",4:"Brilhante e doce: a base de um acorde maior.",
+  5:"Aberta e subindo, como um chamado; menos resolvida que a quinta.",6:"Instável e ambíguo, exatamente meia oitava (4aum ou 5dim).",7:"Oca e forte: o som do power chord.",8:"Um salto escuro, saudoso.",
+  9:"Quente, larga e doce.",10:"Um salto com cor de blues, sem resolução.",11:"Um semitom antes da oitava: ácida e tensa.",12:"A mesma nota, mais aguda.",
+  14:"Uma segunda maior mais uma oitava.",15:"Uma terça menor mais uma oitava.",16:"Uma terça maior mais uma oitava.",17:"Uma quarta justa mais uma oitava.",19:"Uma quinta justa mais uma oitava."});
 function lsFreqDemo(f,g,src,t){
   const s=ctx.createBufferSource(); s.buffer=src==="keys"?assets.keys:assets.groove;
   const fl=ctx.createBiquadFilter(); fl.type="peaking"; fl.frequency.value=f; fl.Q.value=1.41; fl.gain.setValueAtTime(0,t); fl.gain.setValueAtTime(g,t+2);
   const gg=ctx.createGain(); gg.gain.value=0.75; s.connect(fl); fl.connect(gg); gg.connect(bus); s.start(t,0,4);
-  sched("Bypass",t); sched(`EQ in: ${g>0?"+":"−"}${Math.abs(g)} dB at ${fmtF(f)} Hz`,t+2); sched("",t+4.1); return 4.1;
+  sched("Bypass",t); sched(L(`EQ in: ${g>0?"+":"−"}${Math.abs(g)} dB at ${fmtHz(f)}`,`EQ ligado: ${g>0?"+":"−"}${Math.abs(g)} dB em ${fmtHz(f)}`),t+2); sched("",t+4.1); return 4.1;
 }
 function camItem(m,k1){
   const mv=m==="ok"?"up1":m, k2=mv==="clash"?cam(k1.n+5,k1.l):MV[mv].to(k1);
-  const label=m==="ok"?"Compatible":m==="clash"?"Clash":MV[m].label;
-  const lead=m==="ok"?"Compatible moves keep 6 or 7 of the 7 notes. Example, +1: ":m==="clash"?"A clash brings in out-of-key notes. Example, +5: ":"";
+  const label=m==="ok"?L("Compatible","Compatível"):MV[m].label;
+  const lead=m==="ok"?L("Compatible moves keep 6 or 7 of the 7 notes. Example, +1: ","Movimentos compatíveis mantêm 6 ou 7 das 7 notas. Exemplo, +1: ")
+            :m==="clash"?L("A clash brings in out-of-key notes. Example, +5: ","Um choque traz notas fora do tom. Exemplo, +5: "):"";
   return {id:m,label,what:`${lead}${camCode(k1)} → ${camCode(k2)} (${camName(k2)}). ${camRel(k1,k2)}`,
     play:t=>{ const sp={pi:{A:0,B:0},idea:"pad",hook:0}, tb=t+2*CAM_CH, ga=camLoop(t,k1,sp,1), gb=camLoop(tb,k2,sp,0.75);
       ga.gain.setValueAtTime(0.75,tb); gb.gain.setValueAtTime(1,t+CAM_LEN);
-      sched("Loop A · "+camCode(k1),t); sched("Blend",tb); sched("Loop B · "+camCode(k2),t+CAM_LEN); sched("",tb+CAM_LEN); return 2*CAM_CH+CAM_LEN; }};
+      sched("Loop A · "+camCode(k1),t); sched(L("Blend","Transição"),tb); sched("Loop B · "+camCode(k2),t+CAM_LEN); sched("",tb+CAM_LEN); return 2*CAM_CH+CAM_LEN; }};
 }
 const abDemo=(label,what,bufA,bufB,la,lb)=>({id:"demo",label,what,play:t=>{ playBuf(bufA,t,0,4,0.9); playBuf(bufB,t+4.3,0,4,0.9); sched(la,t); sched(lb,t+4.3); sched("",t+8.3); return 8.4; }});
 const LES={
- degrees:{about:"A scale degree names a note by its job in the key. The I–IV–V–I cadence sets home (1); then you judge where the last note sits against it. Stable notes (1, 3, 5) feel at rest; the others lean toward a neighbour.",
-  lv:["Only the three notes of the home chord. 1 sounds finished, 3 is sweet and settled a little above it, and 5 is open and strong, higher still. Sing 1 after the cadence and ask whether the note is on it, a little above it or well above it.",
+ degrees:{about:L("A scale degree names a note by its job in the key. The I–IV–V–I cadence sets home (1); then you judge where the last note sits against it. Stable notes (1, 3, 5) feel at rest; the others lean toward a neighbour.",
+    "Um grau da escala dá nome a uma nota pela função dela no tom. A cadência I–IV–V–I define a casa (o 1, a tônica); depois você julga onde a última nota fica em relação a ela. Notas estáveis (1, 3, 5) soam em repouso; as outras pendem para uma vizinha."),
+  lv:L(["Only the three notes of the home chord. 1 sounds finished, 3 is sweet and settled a little above it, and 5 is open and strong, higher still. Sing 1 after the cadence and ask whether the note is on it, a little above it or well above it.",
       "Major pentatonic: 2 and 6 join 1, 3 and 5, with no half steps yet. 2 sits a step above home and wants to fall back to 1; 6 floats a step above 5 and wants to sink onto it. The usual mix-ups are 2 with 3 and 6 with 5: sing up from 1 and count the steps.",
       "The full major scale: 4 and 7 arrive, the two notes with the strongest pull. 7 leans hard up to 1 and 4 sags down onto 3; each sits a half step from the note it wants. If a note sounds itchy, it is probably one of these two. From this level the note can also sound an octave below or above the home chord: name its job in the key, not its distance from 1.",
       "♭3 and ♭7 join, borrowed from minor and the blues. Each sits a half step below a note you know: ♭3 sounds bluesy and sinks to 2, where 3 sounds settled; ♭7 sounds like a rock riff and drops to 6, where 7 pushes up to 1. If the note sounds bluesy and wants to fall, pick the flat one.",
       "All 12 notes: ♭2, ♯4 and ♭6 join, the darkest and least stable. ♭2 falls to 1, ♯4 climbs to 5 and ♭6 sighs down to 5. Each sits a half step from a note you know, so name that neighbour first, then decide which side of it you are on."],
-  items:L=>DEG_SETS[L-1].map(x=>({id:String(x),label:`${DEG[x].l} · ${DEG[x].n}`,what:`${DEG[x].fn}. ${DEG[x].t}`,
-    play:t=>{ chord([60,64,67],t,1.0); note(m2f(48),t,1.0,0.12); note(m2f(60+x),t+1.1,1.5,0.3); sched("Home chord (C)",t); sched(DEG[x].l,t+1.1); sched("",t+2.6); return 2.7; }}))},
- intervals:{about:"An interval is the distance between two notes, counted in semitones. Learn each one by its character first (sweet, open, tense, hollow), then confirm the size.",
-  lv:["Three very different sizes, all going up: the major 3rd (bright and sweet, the start of a major chord), the perfect 5th (hollow and strong, the power-chord sound) and the octave (the same note, higher). Ask first whether the jump is small, medium or large.",
+     ["Só as três notas do acorde de casa. O 1 soa concluído, o 3 é doce e resolvido, um pouco acima, e o 5 é aberto e forte, mais acima ainda. Cante o 1 depois da cadência e pergunte se a nota está nele, um pouco acima ou bem acima.",
+      "Pentatônica maior: o 2 e o 6 se juntam ao 1, 3 e 5, ainda sem semitons. O 2 fica um grau acima da casa e quer voltar para o 1; o 6 flutua um grau acima do 5 e quer descer até ele. As confusões comuns são 2 com 3 e 6 com 5: cante subindo a partir do 1 e conte os graus.",
+      "A escala maior completa: chegam o 4 e o 7, as duas notas com a atração mais forte. O 7 puxa forte para o 1 e o 4 cai sobre o 3; cada um fica a um semitom da nota que quer. Se uma nota soa inquieta, provavelmente é uma dessas duas. A partir deste nível a nota também pode soar uma oitava abaixo ou acima do acorde de casa: diga a função dela no tom, não a distância até o 1.",
+      "Entram o ♭3 e o ♭7, emprestados do menor e do blues. Cada um fica um semitom abaixo de um grau que você já conhece: o ♭3 tem cor de blues e desce para o 2, enquanto o 3 soa resolvido; o ♭7 soa como um riff de rock e cai para o 6, enquanto o 7 empurra para o 1. Se a nota tem cor de blues e quer cair, escolha o bemol.",
+      "Todas as 12 notas: entram o ♭2, o ♯4 e o ♭6, os mais escuros e menos estáveis. O ♭2 cai para o 1, o ♯4 sobe para o 5 e o ♭6 desce suspirando para o 5. Cada um fica a um semitom de um grau que você conhece, então diga primeiro esse vizinho e depois decida de que lado dele você está."]),
+  items:lv=>DEG_SETS[lv-1].map(x=>({id:String(x),label:L(`${DEG[x].l} · ${DEG[x].n}`,`${DEG[x].l} · ${DEG[x].fn}`),what:L(`${DEG[x].fn}. ${DEG[x].t}`,DEG[x].t),
+    play:t=>{ chord([60,64,67],t,1.0); note(m2f(48),t,1.0,0.12); note(m2f(60+x),t+1.1,1.5,0.3); sched(L("Home chord (C)","Acorde de casa (C)"),t); sched(DEG[x].l,t+1.1); sched("",t+2.6); return 2.7; }}))},
+ intervals:{about:L("An interval is the distance between two notes, counted in semitones. Learn each one by its character first (sweet, open, tense, hollow), then confirm the size.",
+    "Um intervalo é a distância entre duas notas, contada em semitons. Aprenda cada um primeiro pelo caráter (doce, aberto, tenso, oco), depois confirme o tamanho."),
+  lv:L(["Three very different sizes, all going up: the major 3rd (bright and sweet, the start of a major chord), the perfect 5th (hollow and strong, the power-chord sound) and the octave (the same note, higher). Ask first whether the jump is small, medium or large.",
       "The minor 3rd and the perfect 4th join. The minor 3rd is the darker sibling of the major 3rd, one semitone smaller. The 4th is open and sounds like it wants to keep going; the 5th, one step wider, sounds settled.",
       "The major 2nd and major 6th join, still going up. The major 2nd is one scale step, the smallest gap so far. The major 6th is a wide, warm leap between the 5th and the octave: sweeter than the 5th and clearly short of the same note again.",
       "The biggest step up: five new intervals (m2, tritone, m6, m7, M7) arrive, all still going up. Pair each new one with its neighbour: m2 with M2, the tritone with the 4th and 5th, m6 with M6, m7 and M7 with the octave.",
       "Three new ways to hear them: falling intervals, harmonic intervals (both notes at once) and compound intervals beyond the octave, which only go up or sound together. For a falling interval, press Together or sing it back upward, then name the size. For a harmonic pair, judge how smooth or rough it sounds: octaves, 5ths and 4ths blend, 3rds and 6ths are sweet, 2nds, 7ths and the tritone rub. For a compound interval, drop the top note an octave in your head: a 10th is a 3rd plus an octave."],
-  items:L=>IV_SETS[L-1].map(s=>({id:String(s),label:IV[s][0],what:`${IV[s][1][0].toUpperCase()+IV[s][1].slice(1)}, ${s} semitone${s>1?"s":""}. ${IV_CHAR[s]}`,
+     ["Três tamanhos bem diferentes, todos subindo: a terça maior (3M: brilhante e doce, o começo de um acorde maior), a quinta justa (5J: oca e forte, o som do power chord) e a oitava (8J: a mesma nota, mais aguda). Pergunte primeiro se o salto é pequeno, médio ou grande.",
+      "Entram a terça menor (3m) e a quarta justa (4J). A terça menor é a irmã mais escura da terça maior, um semitom menor. A quarta é aberta e soa como se quisesse continuar; a quinta, um tom mais larga, soa resolvida.",
+      "Entram a segunda maior (2M) e a sexta maior (6M), ainda subindo. A segunda maior é a distância de um grau da escala, a menor até agora. A sexta maior é um salto largo e quente entre a quinta e a oitava: mais doce que a quinta e claramente antes de chegar à mesma nota.",
+      "O maior salto de dificuldade: chegam cinco intervalos novos (2m, trítono, 6m, 7m, 7M), todos ainda subindo. Compare cada novo com o vizinho: 2m com 2M, o trítono com a 4J e a 5J, 6m com 6M, 7m e 7M com a oitava.",
+      "Três jeitos novos de ouvir: intervalos descendentes, harmônicos (as duas notas juntas) e compostos, além da oitava, que só sobem ou soam juntos. Num intervalo descendente, toque Juntas ou cante de volta subindo, depois diga o tamanho. Num par harmônico, julgue se soa liso ou áspero: oitavas, quintas e quartas se fundem, terças e sextas são doces, segundas, sétimas e o trítono atritam. Num intervalo composto, desça a nota de cima uma oitava na cabeça: uma décima é uma terça mais uma oitava."]),
+  items:lv=>IV_SETS[lv-1].map(s=>({id:String(s),label:IV[s][0],what:`${IV[s][1][0].toUpperCase()+IV[s][1].slice(1)}, ${nSemi(s)}. ${IV_CHAR[s]}`,
     play:t=>{ note(m2f(57),t,1.0,0.3); note(m2f(57+s),t+0.75,1.3,0.3);
-      if(L<5) return 2.1;
+      if(lv<5) return 2.1;
       // level 5 also asks falling and harmonic intervals: rising, then falling (not for compound), then together
-      let t2=t+2.3; sched("Rising",t);
-      if(s<=12){ note(m2f(57+s),t2,1.0,0.3); note(m2f(57),t2+0.75,1.3,0.3); sched("Falling",t2); t2+=2.3; }
-      chord([57,57+s],t2,1.8); sched("Together",t2); sched("",t2+1.9); return t2+2-t; }}))},
- chords:{about:"Chord quality is the stack of intervals above the root. Find the 3rd first (major is bright, minor is dark), then the 5th (perfect, flat and tense, or sharp and floating), then anything on top.",
-  lv:["Major or minor triads only. Major sounds bright and settled; minor sounds darker but just as settled. The only difference is the middle note, one semitone apart.",
+      let t2=t+2.3; sched(L("Rising","Subindo"),t);
+      if(s<=12){ note(m2f(57+s),t2,1.0,0.3); note(m2f(57),t2+0.75,1.3,0.3); sched(L("Falling","Descendo"),t2); t2+=2.3; }
+      chord([57,57+s],t2,1.8); sched(L("Together","Juntas"),t2); sched("",t2+1.9); return t2+2-t; }}))},
+ chords:{about:L("Chord quality is the stack of intervals above the root. Find the 3rd first (major is bright, minor is dark), then the 5th (perfect, flat and tense, or sharp and floating), then anything on top.",
+    "A qualidade do acorde é a pilha de intervalos acima da fundamental. Ache primeiro a terça (maior soa brilhante, menor soa escura), depois a quinta (justa; diminuta e tensa; ou aumentada e flutuante), depois o que estiver em cima."),
+  lv:L(["Major or minor triads only. Major sounds bright and settled; minor sounds darker but just as settled. The only difference is the middle note, one semitone apart.",
       "Diminished and augmented join. Diminished sounds like minor squeezed (minor 3rd, flat 5th): small and tense. Augmented sounds like major stretched (major 3rd, sharp 5th), so if a chord sounds major but won't settle, it is augmented.",
       "Five colour chords join: Sus2 and Sus4 (no 3rd, open), Maj7 (dreamy), Dom7 (bluesy, wants to move) and Min7 (mellow). Find the triad first, then listen above it for the extra note: a 7 a half step under the octave means Maj7, a ♭7 a whole step under means Dom7 or Min7. Some chords are now spread open, so press Arpeggio when the block sounds blurred.",
       "Inversions start, so the root may not be the lowest note. A major chord still sounds bright and a minor chord still dark: press 'Bass, then chord', hear the bass on its own, then judge the colour above it. 6 and Add9 join (bright but at rest, with no 7th: a 6 sounds sweeter than Maj7, Add9 brighter than Maj9), along with Min6, Min7♭5 and 7sus4; Sus2 leaves the set.",
       "The triads leave: every chord now has four or more notes, and 9ths, altered dominants (7♯9, 7♭9), the 13, Dim7 and MinMaj7 join. Find the 3rd (major, minor, or none in 7sus4), then the 7th (a half step under the octave for major 7, a whole step under for ♭7, a minor 3rd under in Dim7), then the colour on top: 9, ♯9, ♭9 or 13. Add9, 6 and Min6 are the only ones with no 7th."],
-  items:L=>CH_SETS[L-1].map(k=>({id:k,label:CH[k][0],what:`${formula(k)}; on C: ${chordNotes("C",CH[k][1]).join(" ")}. ${CH[k][2]}`,
+     ["Só tríades maiores ou menores. O maior soa brilhante e resolvido; o menor soa mais escuro, mas igualmente resolvido. A única diferença é a nota do meio, a um semitom de distância.",
+      "Entram o diminuto e o aumentado. O diminuto soa como um menor espremido (terça menor, quinta diminuta): pequeno e tenso. O aumentado soa como um maior esticado (terça maior, quinta aumentada), então se um acorde soa maior mas não assenta, é aumentado.",
+      "Entram cinco acordes de cor: sus2 e sus4 (sem terça, abertos) e três tétrades (acordes de quatro notas): 7M, maior com sétima maior (sonhador); 7, a sétima dominante (cor de blues, quer andar); e m7, menor com sétima (tranquilo). Ache a tríade primeiro, depois procure a nota extra acima dela: uma 7 um semitom abaixo da oitava indica 7M; uma ♭7 um tom abaixo indica 7 ou m7. Alguns acordes agora vêm em disposição aberta, então toque Arpejo quando o bloco soar embolado.",
+      "Começam as inversões, então a fundamental pode não ser a nota mais grave. Um acorde maior continua brilhante e um menor continua escuro: toque 'Baixo, depois acorde', ouça o baixo sozinho e depois julgue a cor acima dele. Entram o 6 e o add9 (brilhantes, mas em repouso, sem sétima: o 6 soa mais doce que o 7M, o add9 mais brilhante que o 7M(9)), junto com m6, m7(♭5) (meio-diminuto) e 7(4), a sétima com a quarta no lugar da terça; o sus2 sai do conjunto.",
+      "As tríades saem: agora todo acorde tem quatro notas ou mais, e entram as nonas, os dominantes alterados (7(♯9), 7(♭9)), o 7(13), o °7 (diminuto com sétima) e o m(7M). Ache a terça (maior, menor ou nenhuma no 7(4)), depois a sétima (um semitom abaixo da oitava na 7 maior, um tom abaixo na ♭7, uma terça menor abaixo no °7), depois a cor em cima: 9, ♯9, ♭9 ou 13. O add9, o 6 e o m6 são os únicos sem sétima."]),
+  items:lv=>CH_SETS[lv-1].map(k=>({id:k,label:CH[k][0],what:`${formula(k)}${L("; on C: ","; em C: ")}${chordNotes("C",CH[k][1]).join(" ")}. ${CH[k][2]}`,
     play:t=>{ chord(CH[k][1].map(x=>48+x[0]),t,2.2,0,"keys"); return 2.4; }}))},
- freq:{about:"A bell boost makes one octave of the spectrum louder; a cut makes it quieter. Each octave has its own word (body, mud, box, honk, bite, edge, sizzle, air). Toggle EQ in and Bypass and listen to what changes between them.",
-  lv:["Three bands far apart, each with a big +15 dB boost on a keys bed: 125 Hz (bass body, boomy), 1 kHz (honky, nasal, like a phone) and 8 kHz (sizzle and crispness). Decide low, middle or high; that is the whole task at this level.",
+ freq:{about:L("A bell boost makes one octave of the spectrum louder; a cut makes it quieter. Each octave has its own word (body, mud, box, honk, bite, edge, sizzle, air). Toggle EQ in and Bypass and listen to what changes between them.",
+    "Um boost em sino (bell) deixa uma oitava do espectro mais alta; um corte a deixa mais baixa. Cada oitava tem sua palavra (corpo, embolado, oco, anasalado, presença, estridente, sibilância, ar). Alterne entre EQ ligado e Bypass (o EQ desligado) e ouça o que muda entre os dois."),
+  lv:L(["Three bands far apart, each with a big +15 dB boost on a keys bed: 125 Hz (bass body, boomy), 1 kHz (honky, nasal, like a phone) and 8 kHz (sizzle and crispness). Decide low, middle or high; that is the whole task at this level.",
       "Four bands at +12 dB: 500 Hz (boxy, cardboard) joins, and the middle band moves up to 2 kHz (bite and presence). 500 Hz makes the sound hollow and boxed in; 2 kHz pushes it forward with a sharper edge.",
       "Eight octave bands, still at +12 dB, and the source switches to a full groove with drums. New: 63 Hz (kick weight), 250 Hz (warmth or mud), 1 kHz (honk) and 4 kHz (edge). Neighbours are now one octave apart, so find the region first (low, mid, high), then choose between the two closest words.",
       "Cuts arrive, the boost or cut drops to 9 dB, and 16 kHz (air) joins. A cut is harder to hear than a boost because something goes missing: a low cut thins the sound, a mid cut hollows it, a high cut dulls it. If Bypass sounds fuller or brighter than EQ in, it was a cut; then find where.",
       "31 Hz joins, so all ten octave bands are in play, at only ±6 dB: the size of real mixing moves. 31 Hz and 16 kHz need headphones or full-range monitors; laptop and phone speakers barely play them."],
-  items:L=>{ const cfg=FREQ_CFG[L-1], src=S.freqSrc==="auto"?cfg.src:S.freqSrc;
-    return cfg.bands.flatMap(f=>(cfg.pm?[1,-1]:[1]).map(s=>({id:cfg.pm?(s>0?"+":"-")+f:String(f),key:(s<0?"-":"")+f,label:`${cfg.pm?(s>0?"+":"−"):""}${fmtF(f)} Hz`,
-      what:`${cfg.pm?(s>0?"Boost: ":"Cut: "):""}${BAND_DESC[f]}. ${BAND_TIP[f]}`,play:t=>lsFreqDemo(f,cfg.g*s,src,t)}))); }},
- camelot:{about:"The Camelot wheel numbers the keys 1–12 in steps of a fifth; A is minor, B is major. Moves that keep 6 or 7 of the 7 notes blend smoothly: same code, ±1, A↔B and the diagonal. Every example here blends Loop A into Loop B so you can hear whether the notes rub.",
-  lv:["Compatible or clash? Compatible moves keep 6 or 7 of the 7 notes (same key, ±1, relative A↔B). Clashes jump far round the wheel and bring in notes that rub while the loops overlap, so press Blend and listen for the rub.",
+     ["Três bandas bem separadas, cada uma com um boost grande de +15 dB sobre uma base de teclado: 125 Hz (corpo do grave, som gordo), 1 kHz (anasalado, como um telefone) e 8 kHz (sibilância e nitidez). Decida grave, médio ou agudo; neste nível a tarefa é só essa.",
+      "Quatro bandas a +12 dB: entra 500 Hz (oco, papelão), e a banda do meio sobe para 2 kHz (presença e definição). 500 Hz deixa o som oco, encaixotado; 2 kHz joga o som para frente, com uma borda mais dura.",
+      "Oito bandas de oitava, ainda a +12 dB, e a fonte passa a ser um groove completo com bateria. Novas: 63 Hz (peso do kick), 250 Hz (calor ou embolado), 1 kHz (anasalado) e 4 kHz (estridente). Agora as vizinhas estão a uma oitava de distância, então ache primeiro a região (grave, médio, agudo) e depois escolha entre as duas palavras mais próximas.",
+      "Chegam os cortes, o boost ou corte cai para 9 dB e entra 16 kHz (ar). Um corte é mais difícil de ouvir que um boost porque algo some: um corte no grave deixa o som magro, no médio deixa oco, no agudo deixa abafado. Se o Bypass soar mais cheio ou mais brilhante que o EQ ligado, foi um corte; depois ache onde.",
+      "Entra 31 Hz, e as dez bandas de oitava ficam em jogo, a só ±6 dB: o tamanho de um ajuste real de mix. 31 Hz e 16 kHz pedem fones ou monitores de faixa completa; alto-falantes de notebook e celular mal reproduzem essas bandas."]),
+  items:lv=>{ const cfg=FREQ_CFG[lv-1], src=S.freqSrc==="auto"?cfg.src:S.freqSrc;
+    return cfg.bands.flatMap(f=>(cfg.pm?[1,-1]:[1]).map(s=>({id:cfg.pm?(s>0?"+":"-")+f:String(f),key:(s<0?"-":"")+f,label:`${cfg.pm?(s>0?"+":"−"):""}${fmtHz(f)}`,
+      what:`${cfg.pm?(s>0?"Boost: ":L("Cut: ","Corte: ")):""}${BAND_DESC[f]}. ${BAND_TIP[f]}`,play:t=>lsFreqDemo(f,cfg.g*s,src,t)}))); }},
+ camelot:{about:L("The Camelot wheel numbers the keys 1–12 in steps of a fifth; A is minor, B is major. Moves that keep 6 or 7 of the 7 notes blend smoothly: same code, ±1, A↔B and the diagonal. Every example here blends Loop A into Loop B so you can hear whether the notes rub.",
+    "A roda de Camelot numera os tons de 1 a 12 em passos de quinta; A é menor, B é maior. Movimentos que mantêm 6 ou 7 das 7 notas fazem uma transição suave: mesmo código, ±1, A↔B e a diagonal. Cada exemplo aqui faz a transição do Loop A para o Loop B, para você ouvir se as notas brigam."),
+  lv:L(["Compatible or clash? Compatible moves keep 6 or 7 of the 7 notes (same key, ±1, relative A↔B). Clashes jump far round the wheel and bring in notes that rub while the loops overlap, so press Blend and listen for the rub.",
       "Name the move: Same key, +1, Relative or Clash. Same key and Relative share every note: with Same key both loops settle on the same home chord, while Relative moves home to a brighter or darker chord (A↔B). +1 swaps one note for one a half step higher and lifts the energy.",
       "−1 and Diagonal join, and the loops now play different parts, like two real tracks. −1 is the mirror of +1: one note drops a half step and the mood settles. Diagonal changes number and letter at once (+1 A→B or −1 B→A) and still shares 6 notes, so you get the step and the mood change in one move.",
       "Name the key: from Loop A's code, find Loop B's. The energy boosts arrive: +2 (a whole step up, 5 shared notes) and +7 (a semitone up, 2 shared notes); use them as short blends or cuts on a phrase. There are no clashes at this level, so every option is a real move: count round the wheel from Loop A.",
       "Everything, clashes included, in key-naming form. Name the move first, then count round the wheel. A +7 boost rubs in a long blend too: it sounds like the whole key lifting a semitone, while a clash lands on an unrelated key."],
-  items:L=>{ const k1=cam(8,"A"); return CAM_LV[L-1].q==="compat"?[camItem("ok",k1),camItem("clash",k1)]:[...new Set(CAM_LV[L-1].moves)].map(m=>camItem(m,k1)); }},
- level:{ab:true,about:"Louder almost always sounds better, so matching levels is the first skill in mixing and mastering: every A/B comparison has to be level matched to be fair. Here the same clip plays twice at different levels.",
-  lv:["4 dB apart: clearly louder. Notice how the louder one also feels closer and fuller.","2.5 dB: still obvious once you know where to listen. Compare the kick and the hats rather than the whole mix.",
+     ["Compatível ou choque? Movimentos compatíveis mantêm 6 ou 7 das 7 notas (mesmo tom, ±1, relativo A↔B). Os choques saltam longe na roda e trazem notas que brigam enquanto os loops se sobrepõem, então toque Transição e procure o atrito.",
+      "Diga o movimento: Mesmo tom, +1, Relativo ou Choque. Mesmo tom e Relativo compartilham todas as notas: no Mesmo tom os dois loops assentam no mesmo acorde de casa, enquanto o Relativo muda a casa para um acorde mais claro ou mais escuro (A↔B). O +1 troca uma nota por outra um semitom acima e levanta a energia.",
+      "Entram o −1 e a Diagonal, e agora os loops tocam partes diferentes, como duas faixas de verdade. O −1 é o espelho do +1: uma nota desce um semitom e o clima assenta. A Diagonal muda número e letra de uma vez (+1 A→B ou −1 B→A) e ainda compartilha 6 notas, então você ganha o passo e a mudança de clima num movimento só.",
+      "Diga o tom: a partir do código do Loop A, ache o do Loop B. Chegam os energy boosts (subidas de energia): +2 (1 tom, ou 2 semitons, acima; 5 notas em comum) e +7 (1 semitom acima; 2 notas em comum); use em transições curtas ou cortes no início de uma frase. Não há choques neste nível, então toda opção é um movimento real: conte na roda a partir do Loop A.",
+      "Tudo, choques incluídos, no formato de dizer o tom. Diga o movimento primeiro, depois conte na roda. Um boost +7 também briga numa transição longa: soa como a tonalidade inteira subindo um semitom, enquanto um choque cai num tom sem relação."]),
+  items:lv=>{ const k1=cam(8,"A"); return CAM_LV[lv-1].q==="compat"?[camItem("ok",k1),camItem("clash",k1)]:[...new Set(CAM_LV[lv-1].moves)].map(m=>camItem(m,k1)); }},
+ level:{ab:true,about:L("Louder almost always sounds better, so matching levels is the first skill in mixing and mastering: every A/B comparison has to be level matched to be fair. Here the same clip plays twice at different levels.",
+    "Mais alto quase sempre soa melhor, então igualar o nível é a primeira habilidade da mixagem e da masterização: toda comparação A/B precisa ter o nível igualado para ser justa. Aqui o mesmo trecho toca duas vezes, em níveis diferentes."),
+  lv:L(["4 dB apart: clearly louder. Notice how the louder one also feels closer and fuller.","2.5 dB: still obvious once you know where to listen. Compare the kick and the hats rather than the whole mix.",
       "1.5 dB: about one small fader nudge. Pick one element, like the hats, and follow it on both plays.","1 dB: around the smallest change most people can hear on music. Play A → B several times before you answer.","0.5 dB: mastering territory, below what most people notice. Trust repeated listens over the first impression."],
-  items:L=>{ const d=DIFFS[L-1]; return [{id:"demo",label:`Reference, then +${d} dB`,what:"The same clip, raised on the second play. Listen for what changes besides volume.",
-    play:t=>{ playBuf(assets.groove,t,0,1.8,0.7); playBuf(assets.groove,t+2.1,0,1.8,0.7*dbLin(d)); sched("Reference",t); sched(`+${d} dB`,t+2.1); sched("",t+3.9); return 4; }}]; }},
- stereo:{about:"Panning places a mono source between the speakers by changing its left/right balance. Wear headphones with both sides on; the first stereo block opens with a quick headphone check.",
-  lv:["Hard left, centre or hard right. At 100 the phrase is in one ear only; at centre it sits in the middle of your head.","Half-way positions (L50, R50) join: in both ears, but leaning to one side.",
+     ["4 dB de diferença: claramente mais alto. Repare como o mais alto também parece mais perto e mais cheio.","2,5 dB: ainda óbvio quando você sabe onde ouvir. Compare o kick e o chimbal, e não a mix inteira.",
+      "1,5 dB: mais ou menos um toque leve no fader. Escolha um elemento, como o chimbal, e acompanhe nas duas vezes.","1 dB: perto da menor mudança que a maioria das pessoas ouve em música. Toque A → B várias vezes antes de responder.","0,5 dB: território de masterização, abaixo do que a maioria percebe. Confie nas escutas repetidas mais do que na primeira impressão."]),
+  items:lv=>{ const d=DIFFS[lv-1]; return [{id:"demo",label:L(`Reference, then +${d} dB`,`Referência, depois +${nf(d)} dB`),what:L("The same clip, raised on the second play. Listen for what changes besides volume.","O mesmo trecho, mais alto na segunda vez. Ouça o que muda além do volume."),
+    play:t=>{ playBuf(assets.groove,t,0,1.8,0.7); playBuf(assets.groove,t+2.1,0,1.8,0.7*dbLin(d)); sched(L("Reference","Referência"),t); sched(`+${nf(d)} dB`,t+2.1); sched("",t+3.9); return 4; }}]; }},
+ stereo:{about:L("Panning places a mono source between the speakers by changing its left/right balance. Wear headphones with both sides on; the first stereo block opens with a quick headphone check.",
+    "O pan (panorâmico) coloca uma fonte mono entre as caixas de som mudando o equilíbrio entre esquerda e direita. Use fones nos dois ouvidos; o primeiro bloco de estéreo começa com um teste rápido de fone."),
+  lv:L(["Hard left, centre or hard right. At 100 the phrase is in one ear only; at centre it sits in the middle of your head.","Half-way positions (L50, R50) join: in both ears, but leaning to one side.",
       "Thirds of the way (33, 66) replace the halves. Compare with the nearest reference before you answer.","Quarters (25, 50, 75). Find the side first, then decide whether the phrase sits nearer the middle or nearer the edge.","Steps of 20: fine placement, like balancing a real mix. Same routine: side first, then how far."],
-  items:L=>PANS[L-1].map(p=>({id:String(p),label:panLabel(p),
-    what:p===0?"Centre: equal in both ears.":Math.abs(p)===1?`Hard ${p<0?"left":"right"}: only in your ${p<0?"left":"right"} ear.`:`${Math.round(Math.abs(p)*100)}% ${p<0?"left":"right"}: in both ears, leaning ${p<0?"left":"right"}.`,
+     ["Todo à esquerda (L), centro (C) ou todo à direita (R). Em 100 a frase está num ouvido só; no centro ela fica no meio da cabeça.","Entram as posições do meio do caminho (L50, R50): nos dois ouvidos, mas puxando para um lado.",
+      "Os terços (33, 66) substituem as metades. Compare com a referência mais próxima antes de responder.","Quartos (25, 50, 75). Ache o lado primeiro, depois decida se a frase está mais perto do meio ou da ponta.","Passos de 20: posicionamento fino, como equilibrar uma mix de verdade. Mesma rotina: primeiro o lado, depois o quanto."]),
+  items:lv=>PANS[lv-1].map(p=>({id:String(p),label:panLabel(p),
+    what:L(p===0?"Centre: equal in both ears.":Math.abs(p)===1?`Hard ${p<0?"left":"right"}: only in your ${p<0?"left":"right"} ear.`:`${Math.round(Math.abs(p)*100)}% ${p<0?"left":"right"}: in both ears, leaning ${p<0?"left":"right"}.`,
+           p===0?"Centro: igual nos dois ouvidos.":Math.abs(p)===1?`Todo à ${p<0?"esquerda":"direita"}: só no ouvido ${p<0?"esquerdo":"direito"}.`:`${Math.round(Math.abs(p)*100)}% à ${p<0?"esquerda":"direita"}: nos dois ouvidos, puxando para a ${p<0?"esquerda":"direita"}.`),
     play:t=>stereoPhrase(t,p)}))},
- dynamics:{ab:true,about:"A compressor turns the loud peaks down. Both clips are matched for average loudness, so you can't just pick the louder one: listen to the snap of the kick and snare and the space between the hits.",
-  lv:["Heavy 20:1 compression: the drums lose their snap and the loop sounds squashed and flat.","12:1: still obvious; the snare's crack is softened.","5:1: listen to the very start of each hit.","3:1: the hits keep more of their shape, but the low threshold still squeezes them. Compare the kick's click on A and B.","2:1: the gentlest setting here. Focus only on the attack of the kick and snare."],
-  items:L=>[abDemo(`Dry, then ${RATIOS[L-1]}:1`,"Same loudness. The compressed play has softer attacks and a flatter, denser feel.",assets.groove,assets.comp[L],"Dry","Compressed")]},
- saturation:{ab:true,about:"Saturation rounds off the peaks and adds harmonics. Loudness-matched, it sounds thicker, warmer, a little closer and less clean.",
-  lv:["Heavy drive (×10): obvious grit on the bass and crunch on the hats.","Strong drive (×6): fuzz on the bass, hats slightly crunchy.","×3: more warmth than distortion.","×2: tape-like thickening.","×1.4: barely there; listen to the bass harmonics."],
-  items:L=>[abDemo(`Clean, then drive ×${DRIVES[L-1]}`,"Same loudness. The saturated play is thicker and fuzzier, with softer peaks.",assets.groove,assets.sat[L],"Clean","Saturated")]},
- tuning:{about:"Cents are hundredths of a semitone. Hold the first pitch in your head, then decide whether the second sits above or below it. On a deck without keylock, 1% on the pitch fader moves the pitch about 17 cents.",
-  lv:["60 cents: more than half a semitone, clearly out.","35 cents: a sour note in a chord, about 2% on a pitch fader.","15 cents: a singer slightly off.","10 cents: close to the smallest step many listeners can hear. Use Slow and hum the first note.","5 cents: near the limit of trained ears. Expect some guesses and trust repeated listens."],
-  items:L=>{ const c=CENTS[L-1], f=262; return [1,-1].map(dir=>({id:String(dir),label:dir>0?`Higher (+${c} cents)`:`Lower (−${c} cents)`,what:dir>0?"The second note is sharp: it sits above the first.":"The second note is flat: it sits below the first.",
+ dynamics:{ab:true,about:L("A compressor turns the loud peaks down. Both clips are matched for average loudness, so you can't just pick the louder one: listen to the snap of the kick and snare and the space between the hits.",
+    "Um compressor abaixa os picos mais altos. Os dois trechos têm o mesmo loudness médio, então não dá para escolher só o mais alto: ouça o estalo do kick e da caixa e o espaço entre os golpes."),
+  lv:L(["Heavy 20:1 compression: the drums lose their snap and the loop sounds squashed and flat.","12:1: still obvious; the snare's crack is softened.","5:1: listen to the very start of each hit.","3:1: the hits keep more of their shape, but the low threshold still squeezes them. Compare the kick's click on A and B.","2:1: the gentlest setting here. Focus only on the attack of the kick and snare."],
+     ["Compressão pesada, 20:1: a bateria perde o estalo e o loop soa esmagado e chapado.","12:1: ainda óbvio; o estalo da caixa fica amaciado.","5:1: ouça o comecinho de cada golpe.","3:1: os golpes mantêm mais da forma, mas o threshold baixo ainda aperta. Compare o clique do kick em A e B.","2:1: o ajuste mais suave daqui. Foque só no ataque do kick e da caixa."]),
+  items:lv=>[abDemo(L(`Dry, then ${RATIOS[lv-1]}:1`,`Seco, depois ${RATIOS[lv-1]}:1`),L("Same loudness. The compressed play has softer attacks and a flatter, denser feel.","Mesmo loudness. A versão comprimida tem ataques mais macios e soa mais chapada e densa."),assets.groove,assets.comp[lv],L("Dry","Seco"),L("Compressed","Comprimido"))]},
+ saturation:{ab:true,about:L("Saturation rounds off the peaks and adds harmonics. Loudness-matched, it sounds thicker, warmer, a little closer and less clean.",
+    "A saturação arredonda os picos e acrescenta harmônicos. Com loudness igualado, soa mais encorpada, mais quente, um pouco mais perto e menos limpa."),
+  lv:L(["Heavy drive (×10): obvious grit on the bass and crunch on the hats.","Strong drive (×6): fuzz on the bass, hats slightly crunchy.","×3: more warmth than distortion.","×2: tape-like thickening.","×1.4: barely there; listen to the bass harmonics."],
+     ["Drive pesado (×10): sujeira óbvia no baixo e crocância no chimbal.","Drive forte (×6): fuzz no baixo, chimbal um pouco crocante.","×3: mais calor que distorção.","×2: engrossamento tipo fita.","×1,4: quase imperceptível; ouça os harmônicos do baixo."]),
+  items:lv=>[abDemo(L(`Clean, then drive ×${DRIVES[lv-1]}`,`Limpo, depois drive ×${nf(DRIVES[lv-1])}`),L("Same loudness. The saturated play is thicker and fuzzier, with softer peaks.","Mesmo loudness. A versão saturada é mais encorpada, com mais fuzz e picos mais macios."),assets.groove,assets.sat[lv],L("Clean","Limpo"),L("Saturated","Saturado"))]},
+ tuning:{about:L("Cents are hundredths of a semitone. Hold the first pitch in your head, then decide whether the second sits above or below it. On a deck without keylock, 1% on the pitch fader moves the pitch about 17 cents.",
+    "Cents são centésimos de semitom. Guarde a primeira altura na cabeça e decida se a segunda fica acima ou abaixo dela. Num deck sem key lock, 1% no pitch fader muda a afinação em cerca de 17 cents."),
+  lv:L(["60 cents: more than half a semitone, clearly out.","35 cents: a sour note in a chord, about 2% on a pitch fader.","15 cents: a singer slightly off.","10 cents: close to the smallest step many listeners can hear. Use Slow and hum the first note.","5 cents: near the limit of trained ears. Expect some guesses and trust repeated listens."],
+     ["60 cents: mais de meio semitom, claramente desafinado.","35 cents: uma nota azeda num acorde, cerca de 2% no pitch fader.","15 cents: um cantor um pouco fora.","10 cents: perto do menor passo que muitos ouvintes percebem. Use Devagar e cantarole a primeira nota.","5 cents: perto do limite de ouvidos treinados. Espere alguns chutes e confie nas escutas repetidas."]),
+  items:lv=>{ const c=CENTS[lv-1], f=262; return [1,-1].map(dir=>({id:String(dir),label:dir>0?L(`Higher (+${c} cents)`,`Mais aguda (+${c} cents)`):L(`Lower (−${c} cents)`,`Mais grave (−${c} cents)`),
+    what:dir>0?L("The second note is sharp: it sits above the first.","A segunda nota está alta: fica acima da primeira."):L("The second note is flat: it sits below the first.","A segunda nota está baixa: fica abaixo da primeira."),
     play:t=>{ note(f,t,1.1,0.3); note(f*Math.pow(2,dir*c/1200),t+1.3,1.2,0.3); return 2.6; }})); }},
- reverb:{about:"RT60 is how long a reverb tail takes to fade away (by 60 dB). Listen after the chord stab and the pluck: how long does the space keep ringing?",
-  lv:["Dry, a small room (0.6 s) or a big hall (2.5 s). Listen for how long the stab keeps ringing after it stops.","Dry, 0.5 s, 1.5 s or 3 s. Count beats while the tail rings: at 120 BPM one beat is half a second.","0.3 to 3 s with no dry option, so compare every play with Dry ref. The shortest tails sound like a little thickness around the stab more than an echo.","Five decays between 0.2 and 3.5 s. Decide short (under 1 s) or long first, then count.","Six close decays, each about 1.5 to 2 times the one before. Decide short or long first, then count against the beat and check with Dry ref."],
-  items:L=>DECAYS[L-1].map(d=>({id:String(d),label:d===0?"Dry":d+" s",what:d===0?"No reverb: the stab and pluck stop dead.":`${d<0.7?"A small room":d<1.6?"A hall":"A big hall or cathedral"}: the tail rings for about ${d} s.`,
+ reverb:{about:L("RT60 is how long a reverb tail takes to fade away (by 60 dB). Listen after the chord stab and the pluck: how long does the space keep ringing?",
+    "RT60 é o tempo que a cauda do reverb leva para sumir (cair 60 dB). Depois do stab de acorde e do pluck, por quanto tempo o espaço continua soando?"),
+  lv:L(["Dry, a small room (0.6 s) or a big hall (2.5 s). Listen for how long the stab keeps ringing after it stops.","Dry, 0.5 s, 1.5 s or 3 s. Count beats while the tail rings: at 120 BPM one beat is half a second.","0.3 to 3 s with no dry option, so compare every play with Dry ref. The shortest tails sound like a little thickness around the stab more than an echo.","Five decays between 0.2 and 3.5 s. Decide short (under 1 s) or long first, then count.","Six close decays, each about 1.5 to 2 times the one before. Decide short or long first, then count against the beat and check with Dry ref."],
+     ["Seco, uma sala pequena (0,6 s) ou um hall grande (2,5 s). Ouça por quanto tempo o stab continua soando depois que para.","Seco, 0,5 s, 1,5 s ou 3 s. Conte os tempos enquanto a cauda soa: a 120 BPM, um tempo dura meio segundo.","De 0,3 a 3 s, sem a opção seco, então compare cada vez com a Ref. seca. As caudas mais curtas soam mais como um leve engrossamento em volta do stab do que como um eco.","Cinco decaimentos entre 0,2 e 3,5 s. Decida primeiro se é curto (menos de 1 s) ou longo, depois conte.","Seis decaimentos próximos, cada um cerca de 1,5 a 2 vezes o anterior. Decida primeiro curto ou longo, depois conte contra o tempo e confira com a Ref. seca."]),
+  items:lv=>DECAYS[lv-1].map(d=>({id:String(d),label:d===0?L("Dry","Seco"):nf(d)+" s",what:d===0?L("No reverb: the stab and pluck stop dead.","Sem reverb: o stab e o pluck param secos."):L(`${d<0.7?"A small room":d<1.6?"A hall":"A big hall or cathedral"}: the tail rings for about ${d} s.`,`${d<0.7?"Uma sala pequena":d<1.6?"Um hall":"Um hall grande ou uma catedral"}: a cauda soa por cerca de ${nf(d)} s.`),
     play:t=>{ const s=ctx.createBufferSource(); s.buffer=d?assets.rev[d]:assets.hit; s.connect(bus); s.start(t); return Math.min(4.5,s.buffer.duration); }}))}
 };
 const STUDIO_BY_DAY=["mixed","level","stereo","dynamics","saturation","tuning","reverb"];
 const ALL_MODS=["degrees","intervals","chords","freq","camelot","level","stereo","dynamics","saturation","tuning","reverb"];
 /* accuracy needed to move up a level: 75% on levels 1–2 (a gentler start), then 80%.
    Dropping a level takes under 50%, or under 40% on level 2. */
-const upAt=(m,L)=>L<=2?0.75:0.8;   // 80% from level 3: 10/12, 8/10 and 5/6 all pass, close to the ~85% success rate that suits training
-const downAt=L=>L===2?0.4:0.5;
+const upAt=(m,lv)=>lv<=2?0.75:0.8;   // 80% from level 3: 10/12, 8/10 and 5/6 all pass, close to the ~85% success rate that suits training
+const downAt=lv=>lv===2?0.4:0.5;
 function todaysPlan(){ return [{id:"degrees",min:4,n:12},{id:"intervals",min:4,n:12},{id:"chords",min:4,n:10},{id:"freq",min:6,n:10},{id:"camelot",min:3,n:6},{id:STUDIO_BY_DAY[NOW.getDay()],min:4,n:10}]; }
 function eqPlay(q,on){
   ensureCtx(); markLive(on?"in":"out");
-  if(eq && eq.q===q){ eq.filter.gain.setTargetAtTime(on?q.g:0,ctx.currentTime,0.02); setStatus(on?"EQ in":"Bypass"); return; }
+  if(eq && eq.q===q){ eq.filter.gain.setTargetAtTime(on?q.g:0,ctx.currentTime,0.02); setStatus(on?L("EQ in","EQ ligado"):"Bypass"); return; }
   const t=start(); const s=ctx.createBufferSource(); s.buffer=q.src==="keys"?assets.keys:assets.groove; s.loop=true;
   const f=ctx.createBiquadFilter(); f.type="peaking"; f.frequency.value=q.f; f.Q.value=1.41; f.gain.value=on?q.g:0;
   const g=ctx.createGain(); g.gain.value=0.75;
   s.connect(f); f.connect(g); g.connect(bus); s.start(t);
-  eq={q,filter:f,timer:setTimeout(stopAll,30000)}; markLive(on?"in":"out"); setStatus(on?"EQ in":"Bypass");
+  eq={q,filter:f,timer:setTimeout(stopAll,30000)}; markLive(on?"in":"out"); setStatus(on?L("EQ in","EQ ligado"):"Bypass");
 }
 
 /* ---------- state + storage ---------- */
@@ -1189,18 +1302,19 @@ function dayRec(){ if(!S.days[DATE]) S.days[DATE]={kind:"day",date:DATE,ms:0,blo
 async function startBlock(idx){
   const plan=todaysPlan(), b=plan[idx]; if(!b) return;
   stopAll();
-  const stage=$("#stage"); stage.innerHTML=`<p class="eyebrow">Loading</p><h2 style="font-size:24px">Preparing audio…</h2><p class="note">Rendering the groove, keys and processors for today.</p>`;
+  const stage=$("#stage"); stage.innerHTML=L(`<p class="eyebrow">Loading</p><h2 style="font-size:24px">Preparing audio…</h2><p class="note">Rendering the groove, keys and processors for today.</p>`,
+    `<p class="eyebrow">Carregando</p><h2 style="font-size:24px">Preparando o áudio…</h2><p class="note">Gerando o groove, o teclado e os processadores de hoje.</p>`);
   if(stage.getBoundingClientRect().top<0) stage.scrollIntoView({block:"start"});
   await ensureCtx();
-  const L=lvl(b.id);
-  if(b.id==="dynamics") await compBuf(L);
-  if(b.id==="saturation") satBuf(L);
-  if(b.id==="reverb") await Promise.all(DECAYS[L-1].map(revBuf));
+  const lv=lvl(b.id);
+  if(b.id==="dynamics") await compBuf(lv);
+  if(b.id==="saturation") satBuf(lv);
+  if(b.id==="reverb") await Promise.all(DECAYS[lv-1].map(revBuf));
   if(b.id==="mixed"){ await compBuf(lvl("dynamics")); satBuf(lvl("saturation")); await Promise.all(DECAYS[lvl("reverb")-1].map(revBuf)); }
   const round=(dayRec().rounds||0);
-  S.run={idx, b, mod:b.id, L, rng:mulberry32(hashStr(DATE+"|"+b.id+"|"+round)), i:0, c:0, q:null, answered:false, t0:Date.now(), last:null, picked:null, per:{}, miss:{}, missIds:{}};
+  S.run={idx, b, mod:b.id, L:lv, rng:mulberry32(hashStr(DATE+"|"+b.id+"|"+round)), i:0, c:0, q:null, answered:false, t0:Date.now(), last:null, picked:null, per:{}, miss:{}, missIds:{}};
   // first time at this level of this skill: the mini-lesson comes before question 1
-  if(LES[b.id] && !S.seen[b.id+":"+L]){ S.view="lesson"; S.lesson={mod:b.id,L,from:"start"}; renderAll(); return; }
+  if(LES[b.id] && !S.seen[b.id+":"+lv]){ S.view="lesson"; S.lesson={mod:b.id,L:lv,from:"start"}; renderAll(); return; }
   S.view="drill"; nextQ();
 }
 function lessonStart(){
@@ -1233,7 +1347,8 @@ function endBlock(early){
   const n=R.answered?R.i:R.i; const ms=Date.now()-R.t0;
   const day=dayRec(); day.ms=(day.ms||0)+ms;
   const prev=day.blocks[R.mod]||{c:0,n:0}, miss=Object.assign({},prev.miss||{});
-  Object.entries(R.miss).forEach(([k,v])=>miss[k]=(miss[k]||0)+v);
+  // stored mix-ups are keyed by answer ids ("module|answer|pick"), never by display labels, so they stay language-independent
+  Object.entries(R.missIds).forEach(([k,v])=>miss[k]=(miss[k]||0)+v);
   day.blocks[R.mod]={c:prev.c+R.c,n:prev.n+n,level:R.L,done:(prev.done||false)||(!early||n>=R.b.n),miss};
   let change=0; const acc=n?R.c/n:0;
   if(R.mod!=="mixed" && n>=Math.min(8,R.b.n)){ if(acc>=upAt(R.mod,R.L)-1e-9&&R.L<5) change=1; else if(acc<downAt(R.L)&&R.L>1) change=-1; S.levels[R.mod]=R.L+change; }
@@ -1244,10 +1359,10 @@ function endBlock(early){
 /* ---------- render ---------- */
 /* VONI logo: a trademark, all rights reserved, not covered by the MIT license (reference files and terms in brand/) */
 const VONI_LOGO='<svg class="vlogo" viewBox="0 0 4284 1424" role="img" aria-label="VONI"><g transform="translate(0,1424) scale(.1,-.1)" fill="currentColor"><path d="M17455 13399 c-2833 -149 -5242 -2247 -5799 -5049 -33 -170 -39 -206 -71 -434 -59 -422 -59 -1170 0 -1592 32 -228 38 -264 71 -434 811 -4078 5298 -6258 9014 -4379 2127 1075 3435 3211 3435 5609 0 3638 -3000 6471 -6650 6279z m2275 -1249 c1084 -137 1963 -669 2545 -1540 866 -1296 801 -2974 -157 -4036 -146 -163 -3542 -3591 -3641 -3677 -980 -843 -2372 -1055 -3571 -542 -2263 967 -2819 3867 -1085 5659 316 326 3378 3347 3474 3426 656 545 1590 817 2435 710z"/><path d="M17768 9185 c-44 -24 -59 -59 -288 -679 -251 -681 -249 -676 -308 -734 -57 -58 -57 -58 -731 -307 -701 -259 -691 -254 -691 -345 0 -91 -10 -86 691 -345 674 -249 674 -249 731 -307 59 -58 57 -53 308 -734 258 -698 256 -694 345 -694 89 0 86 -5 345 695 238 645 262 699 325 751 56 46 50 43 714 289 701 259 691 254 691 345 0 91 10 86 -691 345 -664 246 -658 243 -714 289 -63 52 -87 106 -325 751 -122 330 -231 615 -242 633 -35 57 -103 77 -160 47z"/><path d="M39720 13202 c-21 -10 -42 -32 -53 -54 -17 -35 -17 -219 -2 -4825 8 -2633 15 -5291 15 -5905 0 -1179 -1 -1155 47 -1177 33 -15 2207 -16 2250 -1 17 6 35 22 42 36 21 48 15 11830 -7 11874 -37 75 41 70 -1172 70 -1013 0 -1087 -1 -1120 -18z"/><path d="M24431 13142 c-19 -9 -44 -30 -55 -45 l-21 -28 -2 -2472 c-5 -4871 9 -9154 30 -9174 22 -22 2246 -24 2299 -2 49 20 47 -190 58 5704 10 5732 10 5700 47 5693 28 -5 29 -7 2648 -5718 1407 -3066 2568 -5595 2580 -5620 47 -93 -79 -84 1148 -80 3267 9 3825 14 3844 32 26 27 21 11603 -5 11658 -36 74 42 70 -1172 58 -1192 -11 -1128 -7 -1174 -71 -25 -34 -23 409 -34 -6724 -7 -4726 -7 -4672 -43 -4658 -28 11 -95 155 -2653 5730 -2639 5751 -2614 5697 -2672 5721 -57 24 -4776 21 -4823 -4z"/><path d="M875 13118 c-52 -30 -74 49 326 -1177 198 -608 500 -1533 671 -2056 308 -944 645 -1978 1237 -3792 170 -522 479 -1468 686 -2103 918 -2815 895 -2744 921 -2770 l24 -25 2220 -3 c2449 -2 2275 -7 2305 60 8 18 559 1948 1224 4288 665 2340 1417 4985 1671 5878 290 1018 460 1634 458 1654 -6 61 67 58 -1376 58 -1469 0 -1376 4 -1404 -66 -15 -37 -255 -960 -2099 -8079 -888 -3425 -823 -3179 -843 -3210 -28 -43 -51 -19 -85 93 -16 53 -168 597 -336 1207 -169 611 -446 1614 -616 2230 -171 616 -353 1275 -405 1465 -52 190 -117 424 -144 520 -27 96 -144 519 -260 940 -116 421 -258 934 -315 1140 -57 206 -309 1115 -559 2020 -498 1802 -465 1687 -496 1715 -27 24 -2763 37 -2805 13z"/></g></svg>';
-const leds=(L,label)=>`<span class="leds" role="img" aria-label="${label||`Level ${L} of 5`}">${[1,2,3,4,5].map(i=>`<i class="${i<=L?"on":""}"></i>`).join("")}</span>`;
-const pips=L=>leds(L);
+const leds=(lv,label)=>`<span class="leds" role="img" aria-label="${label||L(`Level ${lv} of 5`,`Nível ${lv} de 5`)}">${[1,2,3,4,5].map(i=>`<i class="${i<=lv?"on":""}"></i>`).join("")}</span>`;
+const pips=lv=>leds(lv);
 const PLAY_LG='<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1l9 5-9 5z"/></svg>';
-const NUMW=["No","One","Two","Three","Four","Five","Six","Seven"];
+const NUMW=L(["No","One","Two","Three","Four","Five","Six","Seven"],["Nenhum","Um","Dois","Três","Quatro","Cinco","Seis","Sete"]);
 function streak(){ let n=0; const d=new Date(NOW); if(!S.days[keyOf(d)]) d.setDate(d.getDate()-1); while(S.days[keyOf(d)]){ n++; d.setDate(d.getDate()-1); } return n; }
 
 /* theme: always opens dark; the sun button switches to the cream light theme, remembered per device */
@@ -1255,9 +1370,26 @@ const SUN='<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r
 const MOON='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16.5 12.5A7 7 0 0 1 7.5 3.5a7 7 0 1 0 9 9z"/></svg>';
 let THEME="dark"; try{ if(localStorage.getItem("earlab.theme")==="light") THEME="light"; }catch(e){}
 function applyTheme(){ document.documentElement.setAttribute("data-theme",THEME); const b=$("#themeBtn");
-  b.innerHTML=THEME==="dark"?SUN:MOON; b.setAttribute("aria-label",THEME==="dark"?"Switch to light theme":"Switch to dark theme"); }
+  b.innerHTML=THEME==="dark"?SUN:MOON; b.setAttribute("aria-label",THEME==="dark"?L("Switch to light theme","Mudar para o tema claro"):L("Switch to dark theme","Mudar para o tema escuro")); }
 applyTheme();
 $("#themeBtn").onclick=()=>{ THEME=THEME==="dark"?"light":"dark"; try{ localStorage.setItem("earlab.theme",THEME); }catch(e){} applyTheme(); };
+
+/* language switch: save the choice and reload (the page opens on the plan, or the welcome on a first visit) */
+$("#langSeg").setAttribute("aria-label",L("Language","Idioma"));
+document.querySelectorAll("[data-lang]").forEach(b=>{ b.setAttribute("aria-pressed",String(b.dataset.lang===LANG));
+  b.onclick=()=>{ if(b.dataset.lang===LANG) return; stopAll(); try{ localStorage.setItem("earlab.lang",b.dataset.lang); }catch(e){} location.reload(); }; });
+
+/* text that sits in the page's static HTML */
+$("#aboutBtn").textContent=L("About","Sobre");
+$("#tStreak").textContent=L("day streak","dias seguidos");
+$("#tToday").textContent=L("of 25:00 today","de 25:00 hoje");
+$("#tWheelH").textContent=L("Camelot wheel","Roda de Camelot");
+$("#tWheelNote").textContent=L("Blends: same code, ±1, A↔B, diagonal (+1 A→B, −1 B→A). Energy boosts: +2 (a tone up), +7 (a semitone up); cut rather than layer.",
+  "Transições: mesmo código, ±1, A↔B, diagonal (+1 A→B, −1 B→A). Energy boosts (subidas de energia): +2 (sobe 1 tom, 2 semitons), +7 (sobe 1 semitom); corte em vez de sobrepor.");
+$("#tFmapH").textContent=L("Frequency map","Mapa de frequências");
+$("#tAdaptH").textContent=L("How it adapts","Como o app se adapta");
+$("#tAdapt").textContent=L("Score 75% on levels 1–2, then 80% (10 of 12, 8 of 10), and the skill moves up a level. Under 50% (40% on level 2) it steps back. Each new level opens with a lesson; a block that misses the mark ends with a review. Use headphones for stereo, reverb and the 31 Hz and 16 kHz bands.",
+  "Acerte 75% nos níveis 1–2 e depois 80% (10 de 12, 8 de 10), e a habilidade sobe um nível. Abaixo de 50% (40% no nível 2), ela volta um nível. Cada nível novo começa com uma lição; um bloco abaixo da meta termina com uma revisão. Use fones de ouvido para estéreo, reverb e as bandas de 31 Hz e 16 kHz.");
 
 /* first visit on this device: no saved days and the welcome never dismissed */
 function firstVisit(){ let w=null; try{ w=localStorage.getItem("earlab.welcomed"); }catch(e){} return !w && !Object.keys(S.days).length; }
@@ -1285,9 +1417,12 @@ function wheelSVG(o){
 }
 
 /* ---------- welcome ---------- */
-const WELCOME_BLOCKS={degrees:"A note's job in the key, after a I–IV–V–I cadence",intervals:"The distance between two notes, up to compound",
+const WELCOME_BLOCKS=L({degrees:"A note's job in the key, after a I–IV–V–I cadence",intervals:"The distance between two notes, up to compound",
   chords:"Major and minor up to 13ths, in voicings and timbres",freq:"Find the boosted or cut octave on an EQ graph",
-  camelot:"Camelot moves: blends, energy boosts and clashes"};
+  camelot:"Camelot moves: blends, energy boosts and clashes"},
+  {degrees:"A função de uma nota no tom, depois de uma cadência I–IV–V–I",intervals:"A distância entre duas notas, até os compostos",
+  chords:"De maior e menor até acordes com 13, em disposições e timbres variados",freq:"Ache a oitava com boost ou corte num gráfico de EQ",
+  camelot:"Movimentos de Camelot: transições, energy boosts e choques"});
 let dockIO=null;
 function firstOpenBlock(){ const plan=todaysPlan(), day=S.days[DATE]||{blocks:{}}; return plan.findIndex(b=>!(day.blocks[b.id]&&day.blocks[b.id].done)); }
 function welcomeStart(){ markWelcomed(); const i=firstOpenBlock(); S.view="plan"; renderAll(); window.scrollTo(0,0); if(i>=0) startBlock(i); }
@@ -1301,56 +1436,61 @@ function renderWelcome(){
   const plan=todaysPlan(), studio=M[plan[plan.length-1].id], returning=!firstVisit();
   const strips=plan.map((b,i)=>{ const m=M[b.id], studioRow=!!m.studio;
     return `<li class="strip"><span class="chn"><span class="no">CH ${String(i+1).padStart(2,"0")}</span><span class="led" aria-hidden="true"></span></span>
-      <span><span class="nm">${studioRow?"Studio drill":esc(m.name)}</span>${studioRow?`<span class="studiotag">studio</span>`:""}
-        <span class="ds">${studioRow?`Rotates daily: level, stereo, compression, saturation, tuning, reverb. Today: ${esc(studio.name)}`:esc(WELCOME_BLOCKS[b.id]||m.desc)}</span></span>
+      <span><span class="nm">${studioRow?L("Studio drill","Treino de estúdio"):esc(m.name)}</span>${studioRow?`<span class="studiotag">${L("studio","estúdio")}</span>`:""}
+        <span class="ds">${studioRow?L(`Rotates daily: level, stereo, compression, saturation, tuning, reverb. Today: ${esc(studio.name)}`,`Muda todo dia: nível, estéreo, compressão, saturação, afinação, reverb. Hoje: ${esc(studio.name)}`):esc(WELCOME_BLOCKS[b.id]||m.desc)}</span></span>
       <span class="fader"><span class="rd">${b.min}<small>min</small></span><span class="track" aria-hidden="true"><i style="--v:${(b.min/6*100).toFixed(1)}%"></i></span></span></li>`; }).join("");
   const total=plan.reduce((a,b)=>a+b.min,0);
-  const startBtn=`<button class="btn primary xl" data-wstart>${PLAY_LG}Start today's session</button>`;
-  const store=S.storeMode==="db"?`<li><b>Progress syncs</b> to your account</li>`:`<li><b>No sign-up</b>, progress stays on this device</li>`;
+  const START_TXT=L("Start today's session","Começar a sessão de hoje"), startBtn=`<button class="btn primary xl" data-wstart>${PLAY_LG}${START_TXT}</button>`;
+  const store=S.storeMode==="db"?L(`<li><b>Progress syncs</b> to your account</li>`,`<li><b>Progresso sincronizado</b> com a sua conta</li>`):L(`<li><b>No sign-up</b>, progress stays on this device</li>`,`<li><b>Sem cadastro</b>, o progresso fica neste aparelho</li>`);
   $("#welcome").innerHTML=`
   <section class="hero" aria-labelledby="wH1">
     <div>
-      <div class="eyebrow">Daily ear training · DJs and producers</div>
-      <h1 id="wH1">Ear training for the booth <em>and the studio.</em></h1>
-      <p class="lede">Twenty-five minutes a day. Hear whether two tracks will clash before you blend them, name the band that was boosted, and tell a minor 7th from a dominant 7th by ear.</p>
-      <p class="lede">New questions every morning. Five levels per skill that follow your accuracy, with a short lesson before each new level.</p>
+      <div class="eyebrow">${L("Daily ear training · DJs and producers","Treino auditivo diário · DJs e produtores")}</div>
+      <h1 id="wH1">${L("Ear training for the booth <em>and the studio.</em>","Treino auditivo para a cabine <em>e o estúdio.</em>")}</h1>
+      <p class="lede">${L("Twenty-five minutes a day. Hear whether two tracks will clash before you blend them, name the band that was boosted, and tell a minor 7th from a dominant 7th by ear.",
+        "Vinte e cinco minutos por dia. Ouça se duas faixas vão dar choque antes de mixar, diga qual banda recebeu boost e diferencie de ouvido um m7 (menor com sétima) de um 7 (sétima dominante).")}</p>
+      <p class="lede">${L("New questions every morning. Five levels per skill that follow your accuracy, with a short lesson before each new level.","Perguntas novas toda manhã. Cinco níveis por habilidade que acompanham os seus resultados, com uma lição curta antes de cada nível novo.")}</p>
       <div class="cta" id="heroCta">${startBtn}
-        <span class="meta">${total} min · ${NUMW[plan.length].toLowerCase()} blocks · headphones recommended</span>
-        <button class="linkbtn" style="padding-left:0" data-wplan>${returning?"Back to today's plan":"See today's plan first"}</button></div>
+        <span class="meta">${L(`${total} min · ${NUMW[plan.length].toLowerCase()} blocks · headphones recommended`,`${total} min · ${NUMW[plan.length].toLowerCase()} blocos · use fones de ouvido`)}</span>
+        <button class="linkbtn" style="padding-left:0" data-wplan>${returning?L("Back to today's plan","Voltar ao plano de hoje"):L("See today's plan first","Ver o plano de hoje antes")}</button></div>
     </div>
     <figure class="deck" aria-labelledby="deckcap">
-      <div class="deckhead"><span class="eyebrow">Harmonic mixing</span><span class="eyebrow">Camelot wheel</span></div>
+      <div class="deckhead"><span class="eyebrow">${L("Harmonic mixing","Mixagem harmônica")}</span><span class="eyebrow">${L("Camelot wheel","Roda de Camelot")}</span></div>
       <div class="jog" id="jog">${wheelSVG({from:"8A",to:"9A",strobe:true,arc:true})}
-        <div class="hub"><button class="hubbtn" id="wDemo" aria-describedby="deckcap">${PLAY_LG}<b>8A → 9A</b><small>hear it</small></button></div></div>
-      <figcaption class="deckcap" id="deckcap"><b>A minor into E minor, one step around the wheel.</b> The two keys share six of their seven notes, so the blend sits. Block 05 trains these moves every day.</figcaption>
+        <div class="hub"><button class="hubbtn" id="wDemo" aria-describedby="deckcap">${PLAY_LG}<b>8A → 9A</b><small>${L("hear it","ouvir")}</small></button></div></div>
+      <figcaption class="deckcap" id="deckcap">${L("<b>A minor into E minor, one step around the wheel.</b> The two keys share six of their seven notes, so the blend sits. Block 05 trains these moves every day.",
+        "<b>Lá menor (Am, 8A) para mi menor (Em, 9A), um passo na roda.</b> Os dois tons têm seis das sete notas em comum, então a transição encaixa. O bloco 05 treina esses movimentos todo dia.")}</figcaption>
     </figure>
   </section>
   <section class="wsect wmix" aria-labelledby="wH2">
-    <div class="eyebrow">How a session works</div>
-    <h2 id="wH2">${NUMW[plan.length]} blocks, one pass, ${total} minutes.</h2>
-    <p class="sub">Each block is a channel on today's mixer. Run them in order or jump to any one.</p>
+    <div class="eyebrow">${L("How a session works","Como funciona uma sessão")}</div>
+    <h2 id="wH2">${L(`${NUMW[plan.length]} blocks, one pass, ${total} minutes.`,`${NUMW[plan.length]} blocos, uma rodada, ${total} minutos.`)}</h2>
+    <p class="sub">${L("Each block is a channel on today's mixer. Run them in order or jump to any one.","Cada bloco é um canal na mesa de hoje. Faça na ordem ou pule para qualquer um.")}</p>
     <ol class="mixer">${strips}<li class="mixsum" aria-hidden="true"><span>Master</span><b class="num">${total}:00</b></li></ol>
   </section>
   <section class="wsect" aria-labelledby="wH3">
-    <div class="eyebrow">Inside every block</div>
-    <h2 id="wH3">Listen, answer, level up.</h2>
+    <div class="eyebrow">${L("Inside every block","Dentro de cada bloco")}</div>
+    <h2 id="wH3">${L("Listen, answer, level up.","Ouça, responda, suba de nível.")}</h2>
     <ol class="steps">
-      <li><h3>A lesson before each new level</h3><p>What changed at this level, how to listen for it, and every answer as a sound you can play.</p></li>
-      <li><h3>Feedback that explains</h3><p>A wrong answer shows both options side by side, what differs between them, and buttons to hear each one.</p></li>
-      <li><h3>Levels that follow you</h3><p>Hit the mark (75% on levels 1 and 2, then 80%) and the skill moves up. Miss it and the block ends with a review of your mix-ups.</p></li>
+      <li>${L("<h3>A lesson before each new level</h3><p>What changed at this level, how to listen for it, and every answer as a sound you can play.</p>",
+        "<h3>Uma lição antes de cada nível novo</h3><p>O que mudou neste nível, como ouvir e cada resposta como um som que você pode tocar.</p>")}</li>
+      <li>${L("<h3>Feedback that explains</h3><p>A wrong answer shows both options side by side, what differs between them, and buttons to hear each one.</p>",
+        "<h3>Correção que explica</h3><p>Uma resposta errada mostra as duas opções lado a lado, o que muda entre elas e botões para ouvir cada uma.</p>")}</li>
+      <li>${L("<h3>Levels that follow you</h3><p>Hit the mark (75% on levels 1 and 2, then 80%) and the skill moves up. Miss it and the block ends with a review of your mix-ups.</p>",
+        "<h3>Níveis que acompanham você</h3><p>Bata a meta (75% nos níveis 1 e 2, depois 80%) e a habilidade sobe. Se ficar abaixo, o bloco termina com uma revisão das suas confusões.</p>")}</li>
     </ol>
-    <ul class="facts"><li><b>New set</b> every morning</li><li><b>All sound</b> made in the browser</li>${store}${window.claude?"":`<li><b>Works offline</b> once installed</li>`}</ul>
+    <ul class="facts">${L("<li><b>New set</b> every morning</li><li><b>All sound</b> made in the browser</li>","<li><b>Perguntas novas</b> toda manhã</li><li><b>Todo o som</b> gerado no navegador</li>")}${store}${window.claude?"":L(`<li><b>Works offline</b> once installed</li>`,`<li><b>Funciona offline</b> depois de instalado</li>`)}</ul>
   </section>
   <section class="endcta" id="endCta" aria-labelledby="wH4">
-    <h2 id="wH4">Put your headphones on.</h2>
-    <p class="note">New levels open with a short lesson. Nothing to set up.</p>
+    <h2 id="wH4">${L("Put your headphones on.","Coloque os fones.")}</h2>
+    <p class="note">${L("New levels open with a short lesson. Nothing to set up.","Níveis novos começam com uma lição curta. Nada para configurar.")}</p>
     ${startBtn}
   </section>
   <footer class="sig">
-    <div class="by">${VONI_LOGO}<span>Made by VONI, DJ and producer.</span></div>
-    <p class="lic">Ear Lab is open source under the MIT license. The VONI name and logo are not covered by it.</p>
+    <div class="by">${VONI_LOGO}<span>${L("Made by VONI, DJ and producer.","Feito por VONI, DJ e produtor.")}</span></div>
+    <p class="lic">${L("Ear Lab is open source under the MIT license. The VONI name and logo are not covered by it.","O Ear Lab é código aberto, sob a licença MIT. O nome e o logo VONI não estão incluídos nela.")}</p>
   </footer>
-  <div class="dock" id="dock" aria-hidden="true"><button class="btn primary xl" data-wstart tabindex="-1">${PLAY_LG}Start today's session</button></div>`;
+  <div class="dock" id="dock" aria-hidden="true"><button class="btn primary xl" data-wstart tabindex="-1">${PLAY_LG}${START_TXT}</button></div>`;
   document.querySelectorAll("[data-wstart]").forEach(b=>b.onclick=welcomeStart);
   document.querySelectorAll("[data-wplan]").forEach(b=>b.onclick=()=>{ markWelcomed(); S.view="plan"; renderAll(); window.scrollTo(0,0); });
   $("#wDemo").onclick=welcomeDemo;
@@ -1374,25 +1514,28 @@ function renderPlan(){
   const studio=M[plan[plan.length-1].id];
   const firstOpen=plan.findIndex(b=>!(day.blocks[b.id]&&day.blocks[b.id].done));
   const allDone=firstOpen===-1, nDone=plan.filter(b=>day.blocks[b.id]&&day.blocks[b.id].done).length;
-  const title=allDone?"Session complete":nDone===0?`${NUMW[plan.length]} blocks, one pass`:`${NUMW[nDone]} block${nDone>1?"s":""} down, ${NUMW[plan.length-nDone].toLowerCase()} to go`;
+  const rem=plan.length-nDone;
+  const title=allDone?L("Session complete","Sessão concluída"):nDone===0?L(`${NUMW[plan.length]} blocks, one pass`,`${NUMW[plan.length]} blocos, uma rodada`)
+    :L(`${NUMW[nDone]} block${nDone>1?"s":""} down, ${NUMW[rem].toLowerCase()} to go`,`${NUMW[nDone]} bloco${nDone>1?"s":""} feito${nDone>1?"s":""}, falta${rem>1?"m":""} ${NUMW[rem].toLowerCase()}`);
   const rows=plan.map((b,i)=>{ const d=day.blocks[b.id], m=M[b.id], done=d&&d.done, next=i===firstOpen;
-    const st=d&&d.n?`${d.c}/${d.n}`:next?"Next":"Start", lv=b.id==="mixed"?`<span class="chip">mixed</span>`:leds(lvl(b.id));
-    const state=done?`done, ${d.c} of ${d.n}`:d&&d.n?`${d.c} of ${d.n} so far`:next?"next up":"not started";
-    return `<li class="cell"><button class="strip${done?" done":""}${next?" next":""}" data-blk="${i}" aria-label="Block ${i+1}: ${esc(m.name)}, ${b.id==="mixed"?"at your levels":"level "+lvl(b.id)+" of 5"}, ${b.min} minutes, ${state}">
+    const st=d&&d.n?`${d.c}/${d.n}`:next?L("Next","Próximo"):L("Start","Começar"), lv=b.id==="mixed"?`<span class="chip">${L("mixed","misto")}</span>`:leds(lvl(b.id));
+    const state=done?L(`done, ${d.c} of ${d.n}`,`feito, ${d.c} de ${d.n}`):d&&d.n?L(`${d.c} of ${d.n} so far`,`${d.c} de ${d.n} até agora`):next?L("next up","o próximo"):L("not started","não começado");
+    const aria=L(`Block ${i+1}: ${esc(m.name)}, ${b.id==="mixed"?"at your levels":"level "+lvl(b.id)+" of 5"}, ${b.min} minutes, ${state}`,`Bloco ${i+1}: ${esc(m.name)}, ${b.id==="mixed"?"nos seus níveis":"nível "+lvl(b.id)+" de 5"}, ${b.min} minutos, ${state}`);
+    return `<li class="cell"><button class="strip${done?" done":""}${next?" next":""}" data-blk="${i}" aria-label="${aria}">
       <span class="chn"><span class="no">CH ${String(i+1).padStart(2,"0")}</span><span class="led" aria-hidden="true"></span></span>
-      <span><span class="nm">${esc(m.name)}</span>${m.studio?`<span class="studiotag">studio</span>`:""}<span class="ds">${esc(m.desc)}</span><span class="mt">${b.min} min · ${b.n} q</span></span>
+      <span><span class="nm">${esc(m.name)}</span>${m.studio?`<span class="studiotag">${L("studio","estúdio")}</span>`:""}<span class="ds">${esc(m.desc)}</span><span class="mt">${b.min} min · ${b.n} ${L("q","perguntas")}</span></span>
       <span class="ctl"><span class="score">${st}</span>${lv}</span></button></li>`; }).join("");
   const mins=Math.min(total,Math.floor((day.ms||0)/60000));
   $("#stage").innerHTML=`
-    <div class="planhead"><div class="eyebrow">Today's session · ${total} min · studio drill for ${WEEKDAY[NOW.getDay()]}: ${esc(studio.name)}</div><h2>${title}</h2></div>
-    <div class="sessbar" role="img" aria-label="${fmtT(day.ms||0)} of ${total} minutes practised today">${Array.from({length:total},(_,i)=>`<i class="${i<mins?"on":""}"></i>`).join("")}</div>
+    <div class="planhead"><div class="eyebrow">${L(`Today's session · ${total} min · studio drill for ${WEEKDAY[NOW.getDay()]}: ${esc(studio.name)}`,`Sessão de hoje · ${total} min · treino de estúdio de ${WEEKDAY[NOW.getDay()].toLowerCase()}: ${esc(studio.name)}`)}</div><h2>${title}</h2></div>
+    <div class="sessbar" role="img" aria-label="${L(`${fmtT(day.ms||0)} of ${total} minutes practised today`,`${fmtT(day.ms||0)} de ${total} minutos praticados hoje`)}">${Array.from({length:total},(_,i)=>`<i class="${i<mins?"on":""}"></i>`).join("")}</div>
     <ol class="mixer">${rows}</ol>
     <div class="opts">
-      <div class="row">${allDone?`<button class="btn primary xl" id="extra">Extra round</button><span class="note">Fresh questions, same plan.</span>`:`<button class="btn primary xl" id="go">${PLAY_LG}${firstOpen===0&&!day.ms?"Start session":"Continue with "+esc(M[plan[firstOpen].id].name)}</button>`}</div>
-      <div class="row"><span class="note">EQ source</span><div class="seg" role="group" aria-label="Frequency source">
-        ${[["auto","Auto"],["keys","Keys"],["groove","Groove"]].map(([k,l])=>`<button data-src="${k}" aria-pressed="${S.freqSrc===k}">${l}</button>`).join("")}</div></div>
+      <div class="row">${allDone?L(`<button class="btn primary xl" id="extra">Extra round</button><span class="note">Fresh questions, same plan.</span>`,`<button class="btn primary xl" id="extra">Rodada extra</button><span class="note">Perguntas novas, mesmo plano.</span>`):`<button class="btn primary xl" id="go">${PLAY_LG}${firstOpen===0&&!day.ms?L("Start session","Começar a sessão"):L("Continue with ","Continuar com ")+esc(M[plan[firstOpen].id].name)}</button>`}</div>
+      <div class="row"><span class="note">${L("EQ source","Fonte do EQ")}</span><div class="seg" role="group" aria-label="${L("Frequency source","Fonte das frequências")}">
+        ${[["auto","Auto"],["keys",L("Keys","Teclado")],["groove","Groove"]].map(([k,l])=>`<button data-src="${k}" aria-pressed="${S.freqSrc===k}">${l}</button>`).join("")}</div></div>
     </div>
-    <p class="note" style="margin:16px 0 0">Questions are generated from today's date, so every day brings a new set. Pick any channel to jump to it.</p>`;
+    <p class="note" style="margin:16px 0 0">${L("Questions are generated from today's date, so every day brings a new set. Pick any channel to jump to it.","As perguntas são geradas a partir da data de hoje, então cada dia traz um conjunto novo. Toque em qualquer canal para ir direto a ele.")}</p>`;
   document.querySelectorAll("[data-blk]").forEach(b=>b.onclick=()=>startBlock(+b.dataset.blk));
   const go=$("#go"); if(go) go.onclick=()=>startBlock(firstOpen);
   const ex=$("#extra"); if(ex) ex.onclick=()=>{ const d=dayRec(); d.rounds=(d.rounds||0)+1; Object.keys(d.blocks).forEach(k=>d.blocks[k].done=false); persist(DATE); renderAll(); };
@@ -1401,7 +1544,7 @@ function renderPlan(){
 
 /* ---------- drill ---------- */
 function choiceBtn(c,k,R){
-  let cls="ch", sr=""; if(R.answered){ if(c.id===R.q.answer){ cls+=" right"; sr=" (correct answer)"; } else if(c.id===R.picked){ cls+=" wrong"; sr=" (your answer)"; } }
+  let cls="ch", sr=""; if(R.answered){ if(c.id===R.q.answer){ cls+=" right"; sr=L(" (correct answer)"," (resposta certa)"); } else if(c.id===R.picked){ cls+=" wrong"; sr=L(" (your answer)"," (sua resposta)"); } }
   return `<button class="${cls}" data-ch="${esc(c.id)}" ${R.answered?"disabled":""}>${k?`<kbd>${k}</kbd>`:""}<b>${esc(c.label)}</b>${c.sub?`<small>${esc(c.sub)}</small>`:""}${sr?`<span class="sr">${sr}</span>`:""}</button>`;
 }
 /* EQ-graph answer picker: log frequency axis 20 Hz–20 kHz, ±15 dB. Each band is a column you click;
@@ -1422,7 +1565,7 @@ function eqGraph(q,R){
   const cols=B.map((f,i)=>{ const xl=eqX(i?Math.sqrt(B[i-1]*f):20), xr=eqX(i<B.length-1?Math.sqrt(f*B[i+1]):20000), x=eqX(f);
     const zones=(pm?[1,-1]:[1]).map(s=>{ const id=idOf(f,s), yA=pm&&s<0?y0:EQY0, yB=pm&&s>0?y0:EQY1;
       const st=R.answered?(id===q.answer?" right":id===R.picked?" wrong":""):"";
-      return `<g class="eqb${st}" data-ch="${id}" data-f="${f}" tabindex="${R.answered?-1:0}" role="button" aria-label="${esc(fmtF(f)+" Hz"+(pm?(s>0?" boost":" cut"):"")+", "+BAND_DESC[f])}">
+      return `<g class="eqb${st}" data-ch="${id}" data-f="${f}" tabindex="${R.answered?-1:0}" role="button" aria-label="${esc(fmtHz(f)+(pm?(s>0?" boost":L(" cut"," corte")):"")+", "+BAND_DESC[f])}">
         <rect class="eqhit" x="${xl.toFixed(1)}" y="${yA}" width="${(xr-xl).toFixed(1)}" height="${yB-yA}"/>
         <path class="pv" d="${eqCurve(f,g*s)}"/><circle class="nd" cx="${x.toFixed(1)}" cy="${eqY(pm?g*s:0).toFixed(1)}" r="9"/></g>`; }).join("");
     return zones+`<text class="eqf" x="${x.toFixed(1)}" y="${EQY1+28}" text-anchor="middle" style="font-size:${fs}px">${fmtF(f)}</text>`
@@ -1430,14 +1573,15 @@ function eqGraph(q,R){
   let res="";
   if(R.answered){ const curve=(id,cls)=>{ const f=+id.replace(/^[+-]/,""), s=id[0]==="-"?-1:1; return `<path class="eqa ${cls}" d="${eqCurve(f,g*s,true)}"/><path class="eqc ${cls}" d="${eqCurve(f,g*s)}"/>`; };
     if(R.picked!==q.answer) res+=curve(R.picked,"wrong"); res+=curve(q.answer,"right"); }
-  return `<div class="eqwrap"><svg class="eq${R.answered?" done":""}" viewBox="0 0 ${EQW} ${EQH}" role="group" aria-label="EQ graph. Pick the band${pm?" and whether it is boosted or cut":" that is boosted"}.">
+  return `<div class="eqwrap"><svg class="eq${R.answered?" done":""}" viewBox="0 0 ${EQW} ${EQH}" role="group" aria-label="${L(`EQ graph. Pick the band${pm?" and whether it is boosted or cut":" that is boosted"}.`,`Gráfico de EQ. Escolha a banda${pm?" e se ela tem boost ou corte":" que recebeu boost"}.`)}">
     ${vgrid}${hgrid}<text class="eqdb" x="${EQX0-10}" y="${EQY1+28}" text-anchor="end">Hz</text>
-    ${pm?`<text class="eqside" x="${EQX1-8}" y="${EQY0+20}" text-anchor="end">BOOST</text><text class="eqside" x="${EQX1-8}" y="${EQY1-10}" text-anchor="end">CUT</text>`:""}
+    ${pm?`<text class="eqside" x="${EQX1-8}" y="${EQY0+20}" text-anchor="end">BOOST</text><text class="eqside" x="${EQX1-8}" y="${EQY1-10}" text-anchor="end">${L("CUT","CORTE")}</text>`:""}
     ${cols}${res}</svg>
-    <div class="eqinfo" id="eqinfo">${R.answered?(R.picked===q.answer?"Green: the EQ that was on.":"Green: the EQ that was on. Red dashed: your pick."):`Point at a band to see its curve, then click the one you hear${pm?": top half for a boost, bottom half for a cut":""}.`}</div></div>`;
+    <div class="eqinfo" id="eqinfo">${R.answered?(R.picked===q.answer?L("Green: the EQ that was on.","Verde: o EQ que estava ligado."):L("Green: the EQ that was on. Red dashed: your pick.","Verde: o EQ que estava ligado. Vermelho tracejado: a sua escolha."))
+      :L(`Point at a band to see its curve, then click the one you hear${pm?": top half for a boost, bottom half for a cut":""}.`,`Aponte para uma banda para ver a curva dela e clique na que você ouve${pm?": metade de cima para boost, metade de baixo para corte":""}.`)}</div></div>`;
 }
 /* wrong-answer feedback: these lines show first, the rest sit behind "More" */
-const FB_FIRST={chords:["Answer","You chose","The difference"]};
+const FB_FIRST={chords:[T_ANS,T_YOU,T_DIFF]};
 function hpChecked(){ try{ return localStorage.getItem("earlab.hpcheck")==="1"; }catch(e){ return false; } }
 function renderDrill(){
   const R=S.run, q=R.q, m=M[R.mod], sub=q.sub||R.mod;
@@ -1455,39 +1599,39 @@ function renderDrill(){
     let body="";
     if(rv){ const first=!ok&&FB_FIRST[sub], dl=ls=>`<dl class="rv">${ls.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>`;
       const main=first?rv.lines.filter(l=>first.includes(l[0])):rv.lines, rest=first?rv.lines.filter(l=>!first.includes(l[0])):[];
-      body=dl(main)+(rest.length?`<details class="more"><summary class="tgl">More</summary>${dl(rest)}</details>`:"")
+      body=dl(main)+(rest.length?`<details class="more"><summary class="tgl">${L("More","Mais")}</summary>${dl(rest)}</details>`:"")
         +`<div class="sounds rvs">${rv.sounds.map((s,i)=>`<button class="snd sm" data-rv="${i}">${PLAY}${esc(s.label)}</button>`).join("")}</div>`; }
-    const wh=q.wheel?`<div class="minwheel cwheel" role="img" aria-label="Camelot wheel: Loop A ${q.wheel.from}, Loop B ${q.wheel.to}">${wheelSVG({from:q.wheel.from===q.wheel.to?null:q.wheel.from,to:q.wheel.to})}</div>`:"";
-    fb=`<div class="fb ${ok?"ok":"no"}"><div class="fbgrid${wh?" has-wheel":""}"><div><span class="verdict">${ok?"✓ Correct.":"✗ Not quite."}</span> ${rv?"":esc(q.explain)}${body}</div>${wh}</div></div>`;
+    const wh=q.wheel?`<div class="minwheel cwheel" role="img" aria-label="${L("Camelot wheel","Roda de Camelot")}: Loop A ${q.wheel.from}, Loop B ${q.wheel.to}">${wheelSVG({from:q.wheel.from===q.wheel.to?null:q.wheel.from,to:q.wheel.to})}</div>`:"";
+    fb=`<div class="fb ${ok?"ok":"no"}"><div class="fbgrid${wh?" has-wheel":""}"><div><span class="verdict">${ok?L("✓ Correct.","✓ Certo."):L("✗ Not quite.","✗ Não é essa.")}</span> ${rv?"":esc(q.explain)}${body}</div>${wh}</div></div>`;
   }
   const qn=Math.min(R.i+(R.answered?0:1),R.b.n);
   const tipOpen=R.tipOpen!==undefined?R.tipOpen:(R.i===0&&!R.answered);
-  const setup=sub==="stereo"&&!hpChecked()?`<div class="setup" id="hpCard"><div class="eyebrow">One-time setup · headphone check</div>
-      <p>Play both references. Left should sound only in your left ear, right only in your right.</p>
-      <div class="sounds" style="margin:0"><button class="snd sm" data-hp="-1">${PLAY}Left</button><button class="snd sm" data-hp="1">${PLAY}Right</button></div>
-      <p class="note">Same in both ears? Your output is mono: a phone speaker, one earbud, Bluetooth hands-free or a mono-audio setting. Fix that first; this drill needs stereo.</p>
-      <div><button class="btn" id="hpOk">Both ears work</button></div></div>`:"";
+  const setup=sub==="stereo"&&!hpChecked()?`<div class="setup" id="hpCard"><div class="eyebrow">${L("One-time setup · headphone check","Ajuste único · teste de fone")}</div>
+      <p>${L("Play both references. Left should sound only in your left ear, right only in your right.","Toque as duas referências. A esquerda deve soar só no ouvido esquerdo, e a direita só no direito.")}</p>
+      <div class="sounds" style="margin:0"><button class="snd sm" data-hp="-1">${PLAY}${L("Left","Esquerda")}</button><button class="snd sm" data-hp="1">${PLAY}${L("Right","Direita")}</button></div>
+      <p class="note">${L("Same in both ears? Your output is mono: a phone speaker, one earbud, Bluetooth hands-free or a mono-audio setting. Fix that first; this drill needs stereo.","Soa igual nos dois ouvidos? A sua saída está em mono: alto-falante do celular, um fone só, Bluetooth no modo viva-voz ou a opção de áudio mono ligada. Resolva isso primeiro; este treino precisa de estéreo.")}</p>
+      <div><button class="btn" id="hpOk">${L("Both ears work","Os dois ouvidos funcionam")}</button></div></div>`:"";
   $("#stage").innerHTML=`
-    <div class="dtop"><div class="row"><h2>${esc(m.name)}</h2>${R.mod==="mixed"?`<span class="chip">review</span>`:`<span class="chip">${leds(R.L)} Level ${R.L}</span>`}</div>
-      <div class="dstats"><span>Q <b>${qn}</b>/${R.b.n}</span><span>Score <b>${R.c}</b></span><span><b id="btimer">0:00</b> / ${R.b.min}:00</span></div></div>
+    <div class="dtop"><div class="row"><h2>${esc(m.name)}</h2>${R.mod==="mixed"?`<span class="chip">${L("review","revisão")}</span>`:`<span class="chip">${leds(R.L)} ${L("Level","Nível")} ${R.L}</span>`}</div>
+      <div class="dstats"><span>${L("Q","Pergunta")} <b>${qn}</b>/${R.b.n}</span><span>${L("Score","Certas")} <b>${R.c}</b></span><span><b id="btimer">0:00</b> / ${R.b.min}:00</span></div></div>
     ${setup}
-    <details class="tipd" id="tipd"${tipOpen?" open":""}><summary class="tgl">How to listen</summary><p class="tip">${esc(m.tip)}</p></details>
+    <details class="tipd" id="tipd"${tipOpen?" open":""}><summary class="tgl">${L("How to listen","Como ouvir")}</summary><p class="tip">${esc(m.tip)}</p></details>
     <p class="prompt">${esc(q.prompt)}</p>
     <div class="sounds main">${q.sounds.map((s,i)=>`<button class="snd" data-snd="${i}" data-id="${s.id||""}">${s.id==="stop"?"":PLAY}${esc(s.label)}</button>`).join("")}</div>
     <div class="status" id="status"></div>
     ${ch}
     ${fb}
     <div class="dact"><div class="row">
-        <button class="btn primary" id="next" ${R.answered?"":"disabled"}>${R.i>=R.b.n?"Finish block":"Next"}</button>
-        <button class="btn ghost" id="endb">End block</button>${LES[R.mod]?`<button class="btn ghost" id="lsOpen">Lesson</button>`:""}</div>
-      <span class="keys"><kbd>Space</kbd> play · <kbd>1</kbd>–<kbd>9</kbd> answer · <kbd>Enter</kbd> next${R.answered?" · replay to hear it again":""}</span></div>`;
+        <button class="btn primary" id="next" ${R.answered?"":"disabled"}>${R.i>=R.b.n?L("Finish block","Concluir bloco"):L("Next","Próxima")}</button>
+        <button class="btn ghost" id="endb">${L("End block","Encerrar bloco")}</button>${LES[R.mod]?`<button class="btn ghost" id="lsOpen">${L("Lesson","Lição")}</button>`:""}</div>
+      <span class="keys">${L(`<kbd>Space</kbd> play · <kbd>1</kbd>–<kbd>9</kbd> answer · <kbd>Enter</kbd> next${R.answered?" · replay to hear it again":""}`,`<kbd>Espaço</kbd> tocar · <kbd>1</kbd>–<kbd>9</kbd> responder · <kbd>Enter</kbd> próxima${R.answered?" · toque de novo para ouvir outra vez":""}`)}</span></div>`;
   document.querySelectorAll("[data-snd]").forEach(b=>b.onclick=()=>{ q.sounds[+b.dataset.snd].fn(); });
   document.querySelectorAll("[data-ch]").forEach(b=>b.onclick=()=>answer(b.dataset.ch));
   document.querySelectorAll("[data-rv]").forEach(b=>b.onclick=()=>{ R.rv.sounds[+b.dataset.rv].fn(); });
   document.querySelectorAll("[data-hp]").forEach(b=>b.onclick=()=>stereoPhrase(start(),+b.dataset.hp));
   const hk=$("#hpOk"); if(hk) hk.onclick=()=>{ try{ localStorage.setItem("earlab.hpcheck","1"); }catch(e){} stopAll(); const c=$("#hpCard"); if(c) c.remove(); };
   const td=$("#tipd"); td.querySelector("summary").addEventListener("click",()=>{ R.tipOpen=!td.open; });
-  document.querySelectorAll(".eqb").forEach(g=>{ const show=()=>{ const f=+g.dataset.f, info=$("#eqinfo"); if(info&&!R.answered) info.textContent=`${fmtF(f)} Hz${q.layout==="freqpm"?(g.dataset.ch[0]==="-"?" cut":" boost"):""} · ${BAND_DESC[f]}. ${BAND_TIP[f]}`; };
+  document.querySelectorAll(".eqb").forEach(g=>{ const show=()=>{ const f=+g.dataset.f, info=$("#eqinfo"); if(info&&!R.answered) info.textContent=`${fmtHz(f)}${q.layout==="freqpm"?(g.dataset.ch[0]==="-"?L(" cut"," corte"):" boost"):""} · ${BAND_DESC[f]}. ${BAND_TIP[f]}`; };
     g.addEventListener("mouseenter",show); g.addEventListener("focus",show);
     g.addEventListener("keydown",e=>{ if(e.key==="Enter"&&!R.answered){ e.preventDefault(); e.stopPropagation(); answer(g.dataset.ch); } }); });
   $("#next").onclick=nextQ;
@@ -1499,14 +1643,17 @@ function renderDrill(){
 /* ---------- result ---------- */
 function renderResult(){
   const {R,n,acc,change,ms}=S.result, m=M[R.mod], plan=todaysPlan(), nxt=R.idx+1<plan.length?R.idx+1:-1;
-  const msg=R.mod==="mixed"?`Review block: levels unchanged.`:change>0?`Level ${R.L} → ${R.L+1}. Tomorrow gets harder.`:change<0?`Level ${R.L} → ${R.L-1}. Consolidate, then climb back.`:n<Math.min(8,R.b.n)?`Too few answers to move the level.`:`Holding at level ${R.L}. ${Math.round(upAt(R.mod,R.L)*100)}% moves you up.`;
+  const need=Math.round(upAt(R.mod,R.L)*100);
+  const msg=R.mod==="mixed"?L("Review block: levels unchanged.","Bloco de revisão: níveis mantidos."):change>0?L(`Level ${R.L} → ${R.L+1}. Tomorrow gets harder.`,`Nível ${R.L} → ${R.L+1}. Amanhã fica mais difícil.`)
+    :change<0?L(`Level ${R.L} → ${R.L-1}. Consolidate, then climb back.`,`Nível ${R.L} → ${R.L-1}. Consolide e depois volte a subir.`)
+    :n<Math.min(8,R.b.n)?L("Too few answers to move the level.","Poucas respostas para mudar de nível."):L(`Holding at level ${R.L}. ${need}% moves you up.`,`Você continua no nível ${R.L}. Com ${need}% você sobe.`);
   $("#stage").innerHTML=`<div class="result">
     <div class="eyebrow">${esc(m.name)} · ${fmtT(ms)}</div>
-    <div class="lcd lcdbig"><b class="big">${R.c}/${n}</b><small>${n?Math.round(acc*100):0}% correct</small></div>
+    <div class="lcd lcdbig"><b class="big">${R.c}/${n}</b><small>${n?Math.round(acc*100):0}% ${L("correct","certas")}</small></div>
     <div class="lvmsg ${change>0?"up":change<0?"down":""}">${R.mod==="mixed"?"":leds(R.L+change)}<span>${esc(msg)}</span></div>
     ${breakdown(R)}
     ${reviewHTML(R,n,acc)}
-    <div class="row">${nxt>=0?`<button class="btn primary" id="nb">Next: ${esc(M[plan[nxt].id].name)}</button>`:""}<button class="btn ${nxt>=0?"":"primary"}" id="pl">Back to today's plan</button></div></div>`;
+    <div class="row">${nxt>=0?`<button class="btn primary" id="nb">${L("Next: ","Próximo: ")}${esc(M[plan[nxt].id].name)}</button>`:""}<button class="btn ${nxt>=0?"":"primary"}" id="pl">${L("Back to today's plan","Voltar ao plano de hoje")}</button></div></div>`;
   const nb=$("#nb"); if(nb) nb.onclick=()=>startBlock(nxt);
   $("#pl").onclick=()=>{ S.view="plan"; renderAll(); };
   document.querySelectorAll("[data-rp]").forEach(b=>b.onclick=()=>{ const [i,w]=b.dataset.rp.split("|"), pr=S.review[+i]; const t=start();
@@ -1514,14 +1661,16 @@ function renderResult(){
   document.querySelectorAll("[data-rd]").forEach(b=>b.onclick=()=>{ S.reviewDemo[+b.dataset.rd].play(start()); });
   const rl=$("#rvLesson"); if(rl) rl.onclick=()=>{ stopAll(); S.lesson={mod:R.mod,L:R.L,from:"result"}; S.view="lesson"; renderAll(); };
 }
+const MIXUPS=L("Mix-ups","Confusões");
+const wasHeard=(a,p)=>L(`Was <b>${esc(a)}</b>, you heard <b>${esc(p)}</b>`,`Era <b>${esc(a)}</b>, você ouviu <b>${esc(p)}</b>`);
 function breakdown(R){
   const per=Object.entries(R.per).sort((a,b)=>a[1].c/a[1].n-b[1].c/b[1].n||b[1].n-a[1].n);
   const miss=Object.entries(R.miss).sort((a,b)=>b[1]-a[1]).slice(0,6);
   if(!per.length) return "";
   return `<div class="bdwrap">
-    <div><div class="eyebrow">By answer · weakest first</div>
+    <div><div class="eyebrow">${L("By answer · weakest first","Por resposta · as mais fracas primeiro")}</div>
       <div class="bd">${per.map(([k,v])=>{ const a=v.c/v.n; return `<span class="${a<0.5?"lo":a>=0.85?"hi":""}"><b>${esc(k)}</b> ${v.c}/${v.n}</span>`; }).join("")}</div></div>
-    ${miss.length?`<div><div class="eyebrow">Mix-ups</div><ul class="mix">${miss.map(([k,n])=>{ const [a,p]=k.split("|"); return `<li>Was <b>${esc(a)}</b>, you heard <b>${esc(p)}</b>${n>1?` <span class="mono">×${n}</span>`:""}</li>`; }).join("")}</ul></div>`:`<div><div class="eyebrow">Mix-ups</div><p class="note" style="margin:4px 0 0">None this block.</p></div>`}
+    ${miss.length?`<div><div class="eyebrow">${MIXUPS}</div><ul class="mix">${miss.map(([k,n])=>{ const [a,p]=k.split("|"); return `<li>${wasHeard(a,p)}${n>1?` <span class="mono">×${n}</span>`:""}</li>`; }).join("")}</ul></div>`:`<div><div class="eyebrow">${MIXUPS}</div><p class="note" style="margin:4px 0 0">${L("None this block.","Nenhuma neste bloco.")}</p></div>`}
   </div>`;
 }
 
@@ -1540,42 +1689,42 @@ function renderProgress(){
   const acc={}; const d2=new Date(NOW);
   for(let i=0;i<14;i++){ const r=S.days[keyOf(d2)]; if(r) Object.entries(r.blocks||{}).forEach(([k,v])=>{ acc[k]=acc[k]||{c:0,n:0}; acc[k].c+=v.c; acc[k].n+=v.n; }); d2.setDate(d2.getDate()-1); }
   const any=Object.keys(S.days).length>0;
-  $("#progress").innerHTML=`<h3>Progress</h3>
-    <div class="streak"><div class="lcd"><b>${s}</b><small>day streak</small></div><div class="lcd"><b>${Math.round(wk/60000)}</b><small>min, 7 days</small></div></div>
-    <div class="heat" role="img" aria-label="Practice over the last 8 weeks">${cells}</div>
-    ${any?"":`<p class="note" style="margin:10px 0 0">Your first block fills today's square. Twenty minutes or more makes it solid.</p>`}
+  $("#progress").innerHTML=`<h3>${L("Progress","Progresso")}</h3>
+    <div class="streak"><div class="lcd"><b>${s}</b><small>${L("day streak","dias seguidos")}</small></div><div class="lcd"><b>${Math.round(wk/60000)}</b><small>${L("min, 7 days","min, 7 dias")}</small></div></div>
+    <div class="heat" role="img" aria-label="${L("Practice over the last 8 weeks","Prática nas últimas 8 semanas")}">${cells}</div>
+    ${any?"":`<p class="note" style="margin:10px 0 0">${L("Your first block fills today's square. Twenty minutes or more makes it solid.","O seu primeiro bloco preenche o quadrado de hoje. Vinte minutos ou mais o deixam cheio.")}</p>`}
     <div class="sep"></div>
-    <div class="eyebrow">Levels · 14-day accuracy</div>
+    <div class="eyebrow">${L("Levels · 14-day accuracy","Níveis · respostas certas em 14 dias")}</div>
     <div class="lv">${ALL_MODS.map(k=>`<span>${esc(M[k].name)}</span>${leds(lvl(k))}<span class="acc">${acc[k]&&acc[k].n?Math.round(acc[k].c/acc[k].n*100)+"%":"–"}</span>`).join("")}</div>
-    <p class="store">${S.storeMode==="db"?"Saved to your account, synced across devices.":"Saved on this device."}</p>`;
+    <p class="store">${S.storeMode==="db"?L("Saved to your account, synced across devices.","Salvo na sua conta, sincronizado entre aparelhos."):L("Saved on this device.","Salvo neste aparelho.")}</p>`;
 }
 function renderFmap(){
-  $("#fmap").innerHTML=[31,63,125,250,500,1000,2000,4000,8000,16000].map(f=>`<tr><td>${fmtF(f)} Hz</td><td><b>${esc(BAND_DESC[f])}</b><br>${esc(BAND_TIP[f])}</td></tr>`).join("");
+  $("#fmap").innerHTML=[31,63,125,250,500,1000,2000,4000,8000,16000].map(f=>`<tr><td>${fmtHz(f)}</td><td><b>${esc(BAND_DESC[f])}</b><br>${esc(BAND_TIP[f])}</td></tr>`).join("");
 }
 function renderCwheel(){
   $("#cwheelSvg").innerHTML=wheelSVG({});
-  $("#cwheel").innerHTML=`<caption>Camelot wheel</caption>`+CAM_A.map((_,i)=>`<tr><td>${i+1}A ${esc(CAM_A[i])} minor</td><td>${i+1}B ${esc(CAM_B[i])} major</td></tr>`).join("");
+  $("#cwheel").innerHTML=`<caption>${L("Camelot wheel","Roda de Camelot")}</caption>`+CAM_A.map((_,i)=>`<tr><td>${i+1}A ${esc(keyWord(CAM_A[i],1))}</td><td>${i+1}B ${esc(keyWord(CAM_B[i],0))}</td></tr>`).join("");
 }
 
 /* ---------- lessons ---------- */
 function renderLesson(){
-  const {mod,L,from}=S.lesson, ls=LES[mod], m=M[mod];
+  const {mod,L:lv,from}=S.lesson, ls=LES[mod], m=M[mod];
   // "new" compares option keys, so a level-4 boost at a band you already knew isn't flagged as new
-  const kk=x=>x.key||x.id, items=ls.items(L), prevSet=L>1&&!ls.ab?new Set(ls.items(L-1).map(kk)):null;
+  const kk=x=>x.key||x.id, items=ls.items(lv), prevSet=lv>1&&!ls.ab?new Set(ls.items(lv-1).map(kk)):null;
   const isNew=it=>!!prevSet&&!prevSet.has(kk(it));
   S.lesson.items=items;
-  const go=from==="start"?"Start the drill":from==="result"?"Back to the results":"Back to the question";
-  const card=i=>{ const it=items[i]; return `<button class="ex" data-ex="${i}">${PLAY}<span><b>${esc(it.label)}</b>${isNew(it)?"<em>New</em>":""}<small>${esc(it.what)}</small></span></button>`; };
+  const go=from==="start"?L("Start the drill","Começar o treino"):from==="result"?L("Back to the results","Voltar aos resultados"):L("Back to the question","Voltar à pergunta");
+  const card=i=>{ const it=items[i]; return `<button class="ex" data-ex="${i}">${PLAY}<span><b>${esc(it.label)}</b>${isNew(it)?`<em>${L("New","Novo")}</em>`:""}<small>${esc(it.what)}</small></span></button>`; };
   const idx=items.map((_,i)=>i), fresh=idx.filter(i=>isNew(items[i])), known=idx.filter(i=>!isNew(items[i]));
   const split=fresh.length>0&&known.length>0;
-  const grids=split?`<div class="eyebrow">New at this level · listen to each</div><div class="exgrid">${fresh.map(card).join("")}</div>
-      <details class="known"><summary class="tgl">The ${known.length} you already know</summary><div class="exgrid">${known.map(card).join("")}</div></details>`
-    :`<div class="eyebrow">${ls.ab?"Hear the difference":"Listen to every answer"}</div><div class="exgrid">${idx.map(card).join("")}</div>`;
+  const grids=split?`<div class="eyebrow">${L("New at this level · listen to each","Novos neste nível · ouça cada um")}</div><div class="exgrid">${fresh.map(card).join("")}</div>
+      <details class="known"><summary class="tgl">${known.length===1?L("The one you already know","O que você já conhece"):L(`The ${known.length} you already know`,`Os ${known.length} que você já conhece`)}</summary><div class="exgrid">${known.map(card).join("")}</div></details>`
+    :`<div class="eyebrow">${ls.ab?L("Hear the difference","Ouça a diferença"):L("Listen to every answer","Ouça cada resposta")}</div><div class="exgrid">${idx.map(card).join("")}</div>`;
   $("#stage").innerHTML=`<div class="lesson">
-    <div class="eyebrow">Lesson · ${esc(m.name)} · level ${L} of 5</div>
-    <h2>${from==="start"&&L>1?"New level: ":""}${esc(m.name)}, level ${L}</h2>
+    <div class="eyebrow">${L(`Lesson · ${esc(m.name)} · level ${lv} of 5`,`Lição · ${esc(m.name)} · nível ${lv} de 5`)}</div>
+    <h2>${from==="start"&&lv>1?L("New level: ","Nível novo: "):""}${esc(m.name)}, ${L("level","nível")} ${lv}</h2>
     <p class="lsabout">${esc(ls.about)}</p>
-    <div class="lsfocus"><div class="eyebrow">This level</div><p>${esc(ls.lv[L-1])}</p></div>
+    <div class="lsfocus"><div class="eyebrow">${L("This level","Este nível")}</div><p>${esc(ls.lv[lv-1])}</p></div>
     ${grids}
     <div class="status" id="status"></div>
     <div class="row"><button class="btn primary xl" id="lsGo">${go}</button></div></div>`;
@@ -1592,17 +1741,19 @@ function reviewHTML(R,n,acc){
     const [mod,a,p]=k.split("|"), ls=LES[mod]; if(!ls||ls.ab) return "";
     const its=ls.items(mod===R.mod?R.L:lvl(mod)), A=its.find(x=>x.id===a), P=its.find(x=>x.id===p); if(!A||!P) return "";
     const i=S.review.length; S.review.push({A,P});
-    return `<div class="rvcard"><div class="rvhead">Was <b>${esc(A.label)}</b>, you heard <b>${esc(P.label)}</b>${cnt>1?` <span class="mono">×${cnt}</span>`:""}${R.mod==="mixed"?` <span class="note">· ${esc(M[mod].name)}</span>`:""}</div>
+    return `<div class="rvcard"><div class="rvhead">${wasHeard(A.label,P.label)}${cnt>1?` <span class="mono">×${cnt}</span>`:""}${R.mod==="mixed"?` <span class="note">· ${esc(M[mod].name)}</span>`:""}</div>
       <dl class="rv"><dt>${esc(A.label)}</dt><dd>${esc(A.what)}</dd><dt>${esc(P.label)}</dt><dd>${esc(P.what)}</dd></dl>
-      <div class="sounds rvs"><button class="snd sm" data-rp="${i}|AP">${PLAY}One after the other</button><button class="snd sm" data-rp="${i}|A">${PLAY}${esc(A.label)}</button><button class="snd sm" data-rp="${i}|P">${PLAY}${esc(P.label)}</button></div></div>`; }).join("");
+      <div class="sounds rvs"><button class="snd sm" data-rp="${i}|AP">${PLAY}${L("One after the other","Uma depois da outra")}</button><button class="snd sm" data-rp="${i}|A">${PLAY}${esc(A.label)}</button><button class="snd sm" data-rp="${i}|P">${PLAY}${esc(P.label)}</button></div></div>`; }).join("");
   const ls=LES[R.mod];
   const demos=ls&&ls.ab?ls.items(R.L):[]; S.reviewDemo=demos;
-  return `<section class="review"><h3>Review lesson</h3>
-    <p class="note" style="margin:0">${R.mod==="mixed"?"The mix-ups from today's studio review, side by side.":`You needed ${Math.round(upAt(R.mod,R.L)*100)}% to move up. Listen through what tripped you up below. Tomorrow brings new questions, or run an Extra round today.`}</p>
-    ${ls?`<div class="lsfocus"><div class="eyebrow">How to listen at level ${R.L}</div><p>${esc(ls.lv[R.L-1])}</p></div>`:""}
+  const need=Math.round(upAt(R.mod,R.L)*100);
+  return `<section class="review"><h3>${L("Review lesson","Lição de revisão")}</h3>
+    <p class="note" style="margin:0">${R.mod==="mixed"?L("The mix-ups from today's studio review, side by side.","As confusões da revisão de estúdio de hoje, lado a lado.")
+      :L(`You needed ${need}% to move up. Listen through what tripped you up below. Tomorrow brings new questions, or run an Extra round today.`,`Você precisava de ${need}% para subir. Ouça abaixo os pares que você confundiu. Amanhã vêm perguntas novas, ou faça uma Rodada extra hoje.`)}</p>
+    ${ls?`<div class="lsfocus"><div class="eyebrow">${L(`How to listen at level ${R.L}`,`Como ouvir no nível ${R.L}`)}</div><p>${esc(ls.lv[R.L-1])}</p></div>`:""}
     ${cards}
     ${demos.length?`<div class="sounds">${demos.map((d,i)=>`<button class="snd sm" data-rd="${i}">${PLAY}${esc(d.label)}</button>`).join("")}</div><div class="status" id="status"></div>`:`<div class="status" id="status"></div>`}
-    ${ls?`<div class="row"><button class="btn" id="rvLesson">Open the full level ${R.L} lesson</button></div>`:""}</section>`;
+    ${ls?`<div class="row"><button class="btn" id="rvLesson">${L(`Open the full level ${R.L} lesson`,`Abrir a lição completa do nível ${R.L}`)}</button></div>`:""}</section>`;
 }
 function renderAll(){
   const w=S.view==="welcome";
@@ -1641,6 +1792,13 @@ document.addEventListener("visibilitychange",()=>{
 const bar=document.getElementById("appbar"), inst=document.getElementById("installBtn"),
       ios=document.getElementById("iosHint"), upd=document.getElementById("updateBtn"), off=document.getElementById("offlineTag");
 const show=(el,on)=>{ el.hidden=!on; bar.hidden=[inst,ios,upd,off].every(x=>x.hidden); };
+/* language: the page script has already set <html lang> from the saved choice or the browser language */
+if(/^pt/i.test(document.documentElement.lang||"")){
+  inst.textContent="Instalar o app";
+  ios.innerHTML="Para instalar: toque em Compartilhar e depois em <b>Adicionar à Tela de Início</b>.";
+  upd.textContent="Atualização pronta · recarregar";
+  off.textContent="Sem conexão";
+}
 const standalone=matchMedia("(display-mode: standalone)").matches || navigator.standalone===true;
 
 /* keep progress from being evicted under storage pressure */

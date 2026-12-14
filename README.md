@@ -1,5 +1,7 @@
 # Ear Lab
 
+**English** · [Português](README.pt-BR.md)
+
 **Daily ear training for DJs and producers.** Twenty-five minutes a day across pitch, harmony, the frequency spectrum, mix decisions and **harmonic mixing on the Camelot wheel**, with new questions every morning, five adaptive levels per skill, and a short lesson before every new level.
 
 **Try it:** https://ear-lab.ear-lab.workers.dev/ — installs as an app on phone and desktop and works offline.
