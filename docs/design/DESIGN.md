@@ -19,7 +19,7 @@ drawn as a jog wheel, is the visual centrepiece. One typeface (Sora), the VONI p
 
 Sources read: `VONI_BRANDING/CLAUDE.md` (rules), `00_marca/LEIA-ME.md`, `ASSETS.md`, both logo SVGs, the
 `VONI_moodboard_visualizers_2026-10-30_v01` contact sheets (demos p01–p11, Guilherme Santos stage set, real-photo
-picks, video frames) and `D:\VONI\fontes` (Sora + OFL).
+picks, video frames) and the owner's font folder (Sora + OFL).
 
 | In the brand | What it becomes in Ear Lab |
 |---|---|
@@ -73,7 +73,7 @@ Rules:
 
 **One family: Sora** (variable, weight 100–800), SIL Open Font License 1.1, Copyright 2019 The Sora Project Authors.
 OFL allows bundling and redistribution inside an MIT repo as long as the font is not sold on its own and keeps its
-licence file. Ship it as `app/fonts/sora-latin.woff2` (subset of the variable TTF in `D:\VONI\fontes`, about 30–40 KB)
+licence file. Ship it as `app/fonts/sora-latin.woff2` (subset of the variable TTF in the owner's font folder, about 30–40 KB)
 next to the existing `OFL.txt`, with the Sora copyright line added. Remove the Archivo and IBM Plex files and update the
 README licence line.
 
@@ -145,6 +145,11 @@ boost/cut). Restyle only: graph background `--recess` like an analyser screen, g
 frequency labels `--ink-2`, band nodes as cream fader caps, hover curve cream, chosen/right curves in good/bad (solid
 vs dashed stays). Band numbers 1–9 above the columns stay as keyboard hints. Frequency labels use Sora `tnum`.
 
+Phone drawing (2026-12-28, stage under 520 px): edge to edge in the panel, 1 unit = 1 px, 200 px tall plot, a shaded lane per
+band. With 8+ bands the axis runs half an octave past the outer bands, so each lane is one octave wide (30-37 px at 375 px),
+and labels alternate between two rows inside their lanes. Each touch area is at least 100 px tall and includes the label.
+Touch preview lives inside the tap: the pressed band shows its curve and name, sliding changes band, lifting answers.
+
 ### 6.5 Buttons and pads
 - **Primary pad:** orange fill, black text, 44 px (56 px for the one main action per screen), 10 px radius, a 1 px top
   highlight, glow in dark. One per screen.
@@ -155,6 +160,13 @@ vs dashed stays). Band numbers 1–9 above the columns stay as keyboard hints. F
 - **Ghost / link:** outline in `--edge`, or underlined text link, for secondary actions.
 - **Segmented control** (EQ source): `--edge` outline, selected segment has `--panel-2` fill and an orange underline.
 - **Focus:** 2 px `--focus` ring, 3 px offset, on everything focusable (SVG EQ bands included).
+
+### 6.6 Side rack
+Four fold-down sections (`details.rack`). All open on the plan. In a drill or lesson only one is open: the band map (names only)
+for Frequency bands, the wheel with Loop A's key marked for Harmonic mixing, the level meters for the rest (`syncChrome`).
+
+### 6.7 App icon and share image
+Sources in `icons/` (SVG) and `og.html`; `py docs/design/icons/build_icons.py` renders them into `app/icons/` and `app/og.png`.
 
 ## 7. Motion
 

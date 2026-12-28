@@ -11,6 +11,7 @@ app/
   sw.js                  service worker: precaches everything, serves it offline
   fonts/                 Sora (latin subset, variable weight 400-700, woff2, self-hosted)
   icons/                 192, 512, maskable 512, apple-touch-icon 180, favicon 32
+  og.png                 link-preview image, 1200x630 (not precached)
 ```
 
 No build step. Every path is relative, so the folder works at a domain root or under a subpath
@@ -59,7 +60,7 @@ it's regenerated from `ear_lab.html`.
    If `ear_lab.html` changed shape around one of those spots, it stops and names the patch instead of
    writing a broken app.
 3. If you **added, renamed or removed** a file in `app/`, update the `PRECACHE` list in `app/sw.js`.
-4. Bump `VERSION` in `app/sw.js` (currently `ear-lab-v7`). This is what makes installed copies notice.
+4. Bump `VERSION` in `app/sw.js` (currently `ear-lab-v9`). This is what makes installed copies notice.
 5. Deploy: `npx.cmd wrangler@4 deploy` from `ear_lab\`.
 
 Open copies show an **Update ready · reload** button the next time the app comes to the foreground.

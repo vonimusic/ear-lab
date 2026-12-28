@@ -2,7 +2,7 @@
 
 ear_lab.html is the source (it is also the claude.ai artifact). This script copies it and applies the
 app-only changes: full document head (manifest, icons, iOS meta, self-hosted fonts), safe-area and
-touch CSS, the install/update/offline bar, the iOS audio unlock, the new-day reload and the service
+touch CSS, the link-preview (Open Graph) tags, the install button and the update/offline bar, the iOS audio unlock, the new-day reload and the service
 worker registration. Each patch must match exactly once, so if ear_lab.html changes shape the script
 stops and says which anchor it could not find instead of writing a half-patched app.
 
@@ -28,6 +28,20 @@ HEAD_NEW = '''<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ear Lab</title>
 <meta name="description" content="A 25-minute daily ear-training session: scale degrees, intervals, chords, frequency bands, harmonic mixing and a rotating studio drill.">
+<link rel="canonical" href="https://ear-lab.ear-lab.workers.dev/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Ear Lab">
+<meta property="og:url" content="https://ear-lab.ear-lab.workers.dev/">
+<meta property="og:title" content="Ear Lab: daily ear training for DJs and producers">
+<meta property="og:description" content="A 25-minute daily session: scale degrees, intervals, chords, frequency bands, harmonic mixing and a rotating studio drill.">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="pt_BR">
+<meta property="og:image" content="https://ear-lab.ear-lab.workers.dev/og.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Ear Lab. Ear training for the booth and the studio. A Camelot wheel with the move from 8A to 9A marked.">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0A0A0B">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -47,6 +61,15 @@ CSS_NEW = '''padding-right:max(16px,env(safe-area-inset-right,0px));
 html{background:var(--bg)}
 button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 @media (hover:none) and (pointer:coarse){.keys,.ch kbd{display:none}}
+/* install button: in the header row; text from 600 px, a round icon button below that */
+.btn.instbtn{margin-right:6px}
+.instbtn svg{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+@media (max-width:599px){
+  .btn.instbtn{width:44px;padding:0;border-radius:50%;margin-right:0;background:none;color:var(--ink)}
+  .instbtn span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  header .topr{gap:4px} header .topr .linkbtn{font-size:14.5px;padding:0 6px} header .langseg button{padding:0 8px}
+}
+@media (max-width:349px){.instbtn:not([hidden])+#aboutBtn{display:none}}
 .appbar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:0 0 12px}
 .appbar[hidden]{display:none}
 .offline{font-size:11.5px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--accent-text)}'''
@@ -54,10 +77,13 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 BODY_OLD = "</style>\n"
 BODY_NEW = "</style>\n</head>\n<body>\n"
 
+INST_OLD = '    <div class="topr">\n'
+INST_NEW = INST_OLD + '''      <button class="btn instbtn" id="installBtn" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v9M6.5 8.5 10 12l3.5-3.5M4 16.5h12"/></svg><span>Install app</span></button>
+'''
+
 BAR_OLD = "  </header>\n"
 BAR_NEW = '''  </header>
   <div class="appbar" id="appbar" hidden>
-    <button class="btn" id="installBtn" hidden>Install app</button>
     <span class="note" id="iosHint" hidden>To install: tap Share, then <b>Add to Home Screen</b>.</span>
     <button class="btn" id="updateBtn" hidden>Update ready · reload</button>
     <span class="offline" id="offlineTag" hidden>Offline</span>
@@ -118,10 +144,10 @@ document.addEventListener("visibilitychange",()=>{
 "use strict";
 const bar=document.getElementById("appbar"), inst=document.getElementById("installBtn"),
       ios=document.getElementById("iosHint"), upd=document.getElementById("updateBtn"), off=document.getElementById("offlineTag");
-const show=(el,on)=>{ el.hidden=!on; bar.hidden=[inst,ios,upd,off].every(x=>x.hidden); };
+const show=(el,on)=>{ el.hidden=!on; bar.hidden=[ios,upd,off].every(x=>x.hidden); };
 /* language: the page script has already set <html lang> from the saved choice or the browser language */
 if(/^pt/i.test(document.documentElement.lang||"")){
-  inst.textContent="Instalar o app";
+  inst.querySelector("span").textContent="Instalar o app";
   ios.innerHTML="Para instalar: toque em Compartilhar e depois em <b>Adicionar à Tela de Início</b>.";
   upd.textContent="Atualização pronta · recarregar";
   off.textContent="Sem conexão";
@@ -155,8 +181,9 @@ if("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !windo
       /* check for a new version whenever the app returns to the foreground */
       document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") reg.update().catch(()=>{}); });
     }).catch(()=>{});
-    let reloaded=false;
-    navigator.serviceWorker.addEventListener("controllerchange",()=>{ if(reloaded) return; reloaded=true; location.reload(); });
+    /* reload only when a new version replaces an old one; on a first visit the worker just takes over a page that is already current */
+    let controlled=!!navigator.serviceWorker.controller, reloaded=false;
+    navigator.serviceWorker.addEventListener("controllerchange",()=>{ if(!controlled){ controlled=true; return; } if(reloaded) return; reloaded=true; location.reload(); });
   });
 }
 })();
@@ -168,7 +195,8 @@ PATCHES = [
     ("document head", HEAD_OLD, HEAD_NEW),
     ("body safe-area CSS", CSS_OLD, CSS_NEW),
     ("</head><body>", BODY_OLD, BODY_NEW),
-    ("install/update bar", BAR_OLD, BAR_NEW),
+    ("install button in the header", INST_OLD, INST_NEW),
+    ("update/offline bar", BAR_OLD, BAR_NEW),
     ("iOS audio unlock", AUDIO_OLD, AUDIO_NEW),
     ("storage label", STORE_OLD, STORE_NEW),
     ("scroll drill into view", SCROLL_OLD, SCROLL_NEW),
