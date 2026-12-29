@@ -2,7 +2,7 @@
 
 [English](README.md) · **Português**
 
-**Treino diário de ouvido para DJs e produtores.** Vinte e cinco minutos por dia entre altura das notas, harmonia, espectro de frequências, decisões de mixagem e **mixagem harmônica na roda de Camelot**, com perguntas novas toda manhã, cinco níveis adaptativos por habilidade e uma lição curta antes de cada nível novo.
+**Treino diário de ouvido para DJs e produtores.** Vinte e cinco minutos por dia entre altura das notas, harmonia, espectro de frequências, decisões de mixagem e **mixagem harmônica na roda de Camelot**, com perguntas novas toda manhã, cinco níveis adaptativos por habilidade e uma aula visual curta antes de cada bloco.
 
 **Experimente:** https://ear-lab.ear-lab.workers.dev/ (instala como app no celular e no computador e funciona offline).
 
@@ -25,9 +25,9 @@ Todo som é sintetizado no navegador com a Web Audio API: voicings de acordes, u
 
 ## Como ele ensina
 
-- **Mini-lição antes de cada nível.** O primeiro bloco de um nível novo abre com uma explicação curta: o que mudou nesse nível e como ouvir a diferença. Cada opção de resposta aparece como exemplo tocável (as opções novas vêm marcadas).
+- **Uma aula visual antes de cada bloco.** Três ou quatro passos curtos ensinam o que o nível quer mostrar, cada um com um som e um desenho que acompanha. Depois, cada opção de resposta aparece como exemplo tocável (as opções novas vêm marcadas). Quando você já viu a aula daquele nível, o bloco abre com um lembrete de uma tela.
 - **Feedback que explica.** Se você errar um grau da escala, o app mostra as duas notas, o intervalo entre elas e para onde cada uma quer resolver, com os botões "certa sobre o acorde I" e "a sua sobre o acorde I". Se errar um acorde, mostra as duas cifras, a posição e qual nota do acorde muda. Se errar na roda de Camelot, mostra as escalas dos dois tons, quantas notas elas têm em comum e por que o movimento combina ou atrita.
-- **Lição de revisão quando você não bate a meta.** Um bloco abaixo da nota de subida de nível termina com as suas confusões mais frequentes lado a lado, cada uma tocável sozinha ou uma logo após a outra.
+- **Aula de revisão quando você não bate a meta.** Um bloco abaixo da nota de subida de nível termina com as suas confusões mais frequentes lado a lado, cada uma tocável sozinha ou uma logo após a outra.
 - **Níveis adaptativos.** Nos níveis 1 e 2, você sobe com 75%. A partir do nível 3, com 80% (10 de 12, 8 de 10). Os degraus entre níveis seguem a pesquisa pedagógica em `docs/pedagogy/`: uma ou duas novidades por nível. Abaixo de 50% (40% no nível 2), você volta um nível.
 - **Progresso.** Uma sequência de dias seguidos, um calendário de prática de 8 semanas, níveis e acerto dos últimos 14 dias por habilidade e as suas confusões mais comuns por dia.
 

@@ -60,7 +60,7 @@ it's regenerated from `ear_lab.html`.
    If `ear_lab.html` changed shape around one of those spots, it stops and names the patch instead of
    writing a broken app.
 3. If you **added, renamed or removed** a file in `app/`, update the `PRECACHE` list in `app/sw.js`.
-4. Bump `VERSION` in `app/sw.js` (currently `ear-lab-v9`). This is what makes installed copies notice.
+4. Bump `VERSION` in `app/sw.js` (currently `ear-lab-v10`). This is what makes installed copies notice.
 5. Deploy: `npx.cmd wrangler@4 deploy` from `ear_lab\`.
 
 Open copies show an **Update ready · reload** button the next time the app comes to the foreground.

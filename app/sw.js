@@ -3,7 +3,7 @@
    Requests are answered from the cache straight away and refreshed from the network in the
    background (stale-while-revalidate), so a deploy shows up on the next launch.
    Bump VERSION whenever you add, rename or remove a file in PRECACHE. */
-const VERSION = "ear-lab-v9";
+const VERSION = "ear-lab-v10";
 const PRECACHE = [
   "./",
   "manifest.webmanifest",

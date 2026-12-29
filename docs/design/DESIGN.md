@@ -217,6 +217,10 @@ visible at first glance.
 - Keyboard hints line stays (desktop only; hidden under 600 px where there is no keyboard).
 
 ### Lesson (`renderLesson`)
+> **Since 2026-12-29** a lesson opens before every block: goal, then three or four steps (`AULA`), one at a time, under a
+> picture that follows the audio clock (`FIG`, 340 x 190), then the example pads. A level already seen gets a one-screen
+> recap. `FIG` timings mirror each item's `play()` in `LES`: change both together. The notes below describe the first version.
+
 - Label "Lesson · Chord quality · level 3 of 5", title, `about` paragraph at 17 px, the "This level" focus as a
   cream-edged recessed panel (reads like a display note), example items as play pads in a 1-column (phone) /
   3-column grid, "New" tag in orange outline. One primary pad at the end. Copy unchanged (pedagogy reviewer owns it).

@@ -2,7 +2,7 @@
 
 **English** · [Português](README.pt-BR.md)
 
-**Daily ear training for DJs and producers.** Twenty-five minutes a day across pitch, harmony, the frequency spectrum, mix decisions and **harmonic mixing on the Camelot wheel**, with new questions every morning, five adaptive levels per skill, and a short lesson before every new level.
+**Daily ear training for DJs and producers.** Twenty-five minutes a day across pitch, harmony, the frequency spectrum, mix decisions and **harmonic mixing on the Camelot wheel**, with new questions every morning, five adaptive levels per skill, and a short visual lesson before every block.
 
 **Try it:** https://ear-lab.ear-lab.workers.dev/ — installs as an app on phone and desktop and works offline.
 
@@ -23,7 +23,7 @@ Every sound is synthesized in the browser with the Web Audio API: chord voicings
 
 ## How it teaches
 
-- **Mini-lesson before each level.** The first block at a new level opens with a short primer, what changed at this level and how to listen for it, and every answer option as a playable example (new options are marked).
+- **A visual lesson before every block.** Three or four short steps teach what the level is about, each with a sound and a picture that moves with it, followed by every answer option as a playable example (new options are marked). Once you have seen a level's lesson, the block opens with a one-screen recap instead.
 - **Feedback that explains.** A wrong scale degree shows both notes, the interval between them and where each wants to resolve, with "correct over the I chord" and "yours over the I chord" buttons. A wrong chord shows both spellings, the voicing, and exactly which chord tone differs. A wrong Camelot answer shows both keys' scales, how many notes they share, and why the move blends or clashes.
 - **Review lesson when you miss the mark.** A block below the level-up score ends with your top mix-ups side by side, each playable on its own or back to back.
 - **Adaptive levels.** Levels 1–2 move up at 75%; from level 3, at 80% (10 of 12, 8 of 10). The steps between levels follow the pedagogy research in `docs/pedagogy/`: one or two new things per level. Under 50% (40% on level 2) steps back a level.

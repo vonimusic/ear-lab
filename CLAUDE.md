@@ -1,8 +1,8 @@
 # Ear Lab: project guide for Claude Code
 
 Ear Lab is a daily ear-training app for DJs and producers: scale degrees, intervals, chords, frequency bands,
-harmonic mixing (Camelot) and rotating studio drills, with five adaptive levels per skill, a lesson before each
-new level, and a review lesson after a missed block. See README.md for the product and DEVELOPING.md for the
+harmonic mixing (Camelot) and rotating studio drills, with five adaptive levels per skill, a visual lesson before
+every block, and a review lesson after a missed block. See README.md for the product and DEVELOPING.md for the
 build and deploy steps.
 
 ## The overseer (this session)
@@ -33,6 +33,8 @@ The overseer:
     `PANS`, `DECAYS`) define what each level asks.
   - `LES` holds the lessons: `about`, one `lv` focus per level, and `items(L)` (every answer option, playable).
     When a level constant changes, its `lv` text and `items` must still match it.
+  - `AULA` holds the visual lessons (goal, steps, key question) that open every block, and `FIG` their moving pictures.
+    Each step's `show` ids are item ids of that level in `LES`. New drills and new levels need both.
   - `upAt` / `downAt` set the level-up and level-down marks.
   - All audio is synthesized with Web Audio (`note`, `chord`, `camLoop`, `stereoPhrase`, rendered buffers in `assets`).
 - Questions are seeded by the date (`mulberry32(hashStr(DATE|module|round))`), so a day's set is stable.
